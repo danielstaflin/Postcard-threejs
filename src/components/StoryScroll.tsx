@@ -1,0 +1,75 @@
+import { Image } from 'expo-image';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import type { ImageRef, StoryBlock } from '@/data/types';
+import { inks, papers, storyTypes, type LetterLook } from '@/theme/letterLook';
+import { colors, radius } from '@/theme/tokens';
+
+/** Fonts for story types that are bundled today; the rest fall back to the serif. */
+const loadedStoryFont = (k: LetterLook['storyType']) =>
+  k === 'serif' || k === 'clean' ? storyTypes[k].font : storyTypes.serif.font;
+
+type Props = {
+  front: ImageRef;
+  story: StoryBlock[];
+  look: LetterLook;
+  from?: string;
+  onPhoto?: (image: ImageRef) => void;
+};
+
+/** The back of the card: one straight scroll of photos and words on the chosen paper. */
+export function StoryScroll({ front, story, look, from, onPhoto }: Props) {
+  const paper = papers[look.paper];
+  const ink = paper.dark ? inks[look.ink].onNight : inks[look.ink].color;
+  const font = loadedStoryFont(look.storyType);
+
+  const photo = (image: ImageRef, key: string, style?: object) => (
+    <Pressable
+      key={key}
+      onPress={() => onPhoto?.(image)}
+      accessibilityRole="imagebutton"
+      accessibilityLabel="Photo. Opens full screen"
+      style={[styles.photoWrap, style]}>
+      <Image source={{ uri: image.uri }} style={[styles.photo, { aspectRatio: image.width / image.height || 4 / 3 }]} contentFit="cover" />
+    </Pressable>
+  );
+
+  return (
+    <View style={[styles.paper, { backgroundColor: paper.color }]}>
+      {photo(front, 'front')}
+      {story.map((b, i) => {
+        switch (b.kind) {
+          case 'text':
+          case 'handwriting':
+            return b.kind === 'text' ? (
+              <Text key={i} style={[styles.words, { color: ink, fontFamily: font }]}>
+                {b.text}
+              </Text>
+            ) : (
+              photo(b.image, `h${i}`)
+            );
+          case 'photo':
+            return photo(b.image, `p${i}`);
+          case 'photoPair':
+            return (
+              <View key={i} style={styles.pair}>
+                {photo(b.left, `l${i}`, styles.half)}
+                {photo(b.right, `r${i}`, styles.half)}
+              </View>
+            );
+        }
+      })}
+      {from ? <Text style={[styles.sign, { color: ink, fontFamily: font }]}>{from}</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  paper: { borderRadius: radius.lg, padding: 16, gap: 16, borderWidth: 1, borderColor: colors.line },
+  photoWrap: { borderRadius: radius.sm, overflow: 'hidden' },
+  photo: { width: '100%', backgroundColor: colors.bg2 },
+  pair: { flexDirection: 'row', gap: 10 },
+  half: { flex: 1 },
+  words: { fontSize: 22, lineHeight: 31, paddingHorizontal: 4 },
+  sign: { fontSize: 20, textAlign: 'right', paddingHorizontal: 4, opacity: 0.9 },
+});

@@ -28,3 +28,26 @@ export function arrivalWords(arrivesAt: string, now: Date = new Date()): string 
   if (diffDays === 1) return `tomorrow at ${time}`;
   return `${at.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} at ${time}`;
 }
+
+/** Turns the sender's choice into the moment the card lands (ISO). */
+export function resolveArrival(choice: import('./types').ArrivalChoice, now: Date = new Date()): string {
+  switch (choice.kind) {
+    case 'now':
+      return now.toISOString();
+    case 'tomorrowMorning':
+      return nextMorning(now).toISOString();
+    default:
+      return choice.iso;
+  }
+}
+
+/** "2 h 15 min", "4 min", or "less than a minute". */
+export function timeLeftWords(arrivesAt: string, now: Date = new Date()): string {
+  const m = Math.ceil((Date.parse(arrivesAt) - now.getTime()) / 60_000);
+  if (m <= 1) return 'less than a minute';
+  const h = Math.floor(m / 60);
+  return h ? `${h} h ${m % 60} min` : `${m} min`;
+}
+
+export const clockTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });

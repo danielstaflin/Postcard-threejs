@@ -42,7 +42,20 @@
         }
       ],
       "expo-sqlite",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Postling uses your photos so you can put them on your cards."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Postling saves photos from cards you receive.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

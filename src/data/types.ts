@@ -28,6 +28,7 @@ export type OpenCard = SealedCard & {
   front: ImageRef;
   story: StoryBlock[];
   heartedAt: string | null;
+  openedAt: string | null;
 };
 
 export type ClaimResult = 'claimed' | 'already-yours' | 'not-for-you' | 'own-card' | 'not-found';
@@ -36,6 +37,10 @@ export type BoxEntry = SealedCard & {
   id: string;
   direction: 'sent' | 'received';
   arrived: boolean;
+  /** The recipient has broken the seal. */
+  opened: boolean;
+  /** Only present when you may see it: your own cards, or received cards that have arrived. */
+  front?: ImageRef;
 };
 
 /** When the card should land, as the sender picks it. */

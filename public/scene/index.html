@@ -692,6 +692,8 @@ async function sendBird(){phase='busy';acts([]);tip();
  await tween(1.5,p=>{b.position.set(p1.x+p*.6,p1.y+p*2.6,p1.z-p*4.5);b.rotation.y=lerp(0,PI,E.io(p));b.rotation.x=lerp(-.35,-.15,p)},E.in);
  await fade(1,.45);
  carry.on=false;b.visible=false;birdMode='';
+ /* In the app the journey is shown by the app's own "On its way" view. */
+ if(EMBED){toHost({type:'postcard-scene',ev:'sent'});return}
  startFlight('send')}
 
 /* ---------- flight ---------- */

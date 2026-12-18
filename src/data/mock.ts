@@ -1,10 +1,12 @@
 import { Asset } from 'expo-asset';
 
-import { defaultLook } from '@/theme/letterLook';
 import { config } from '@/config';
-import { nextMorning } from './journey';
+import { defaultLook } from '@/theme/letterLook';
+import { nextMorning, resolveArrival } from './journey';
 import type { PostlingService } from './service';
 import type { BoxEntry, ImageRef, OpenCard, SealedCard } from './types';
+
+const ME = 'Daniel';
 
 const img = (mod: number, width: number, height: number): ImageRef => ({
   uri: Asset.fromModule(mod).uri,
@@ -16,38 +18,77 @@ const front = img(require('@/assets/sample/front.jpg'), 800, 597);
 const jam = img(require('@/assets/sample/jam.jpg'), 800, 597);
 const boots = img(require('@/assets/sample/boots.jpg'), 600, 587);
 
-const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+const minutesFromNow = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 
-/** Fake people and cards so every screen can be built before the backend. */
+/** Fake cards covering every moment: in the air both ways, landed but sealed, and a keepsake. */
 function seed() {
-  const sealed: OpenCard = {
-    id: 'c-sealed',
-    code: 'k7q2m',
-    senderName: 'Daniel',
-    recipientLabel: 'Grandma',
-    look: defaultLook,
-    sentAt: hoursAgo(5),
-    arrivesAt: nextMorning().toISOString(),
-    front,
-    story: [{ kind: 'text', text: 'Found this in the drawer today. Remember the jam?' }, { kind: 'photo', image: jam }],
-    heartedAt: null,
-  };
-  const arrived: OpenCard = {
-    id: 'c-arrived',
-    code: 'p3x8d',
-    senderName: 'Maja',
-    recipientLabel: 'Dad',
-    look: { ...defaultLook, envelope: 'olive', seal: 'brass', sealMark: 'leaf' },
-    sentAt: hoursAgo(30),
-    arrivesAt: hoursAgo(2),
-    front: boots,
-    story: [{ kind: 'text', text: 'First walk in the new boots.' }, { kind: 'photoPair', left: jam, right: front }],
-    heartedAt: null,
-  };
-  return new Map<string, OpenCard>([
-    [sealed.code, sealed],
-    [arrived.code, arrived],
-  ]);
+  const list: OpenCard[] = [
+    {
+      id: 'c-to-grandma',
+      code: 'k7q2m',
+      senderName: ME,
+      recipientLabel: 'Grandma',
+      look: defaultLook,
+      sentAt: minutesFromNow(-300),
+      arrivesAt: nextMorning().toISOString(),
+      front,
+      story: [
+        { kind: 'text', text: 'Found this in the drawer today. Remember the jam?' },
+        { kind: 'photo', image: jam },
+      ],
+      heartedAt: null,
+      openedAt: null,
+    },
+    {
+      id: 'c-from-maja-soon',
+      code: 'm4j2a',
+      senderName: 'Maja',
+      recipientLabel: 'Dad',
+      look: { ...defaultLook, envelope: 'inkBlue', seal: 'brass', sealMark: 'star' },
+      sentAt: minutesFromNow(-10),
+      arrivesAt: minutesFromNow(3),
+      front: jam,
+      story: [
+        { kind: 'text', text: 'We made the jam again. It came out better than last year!' },
+        { kind: 'photoPair', left: front, right: boots },
+        { kind: 'text', text: 'Saving you a jar.' },
+      ],
+      heartedAt: null,
+      openedAt: null,
+    },
+    {
+      id: 'c-from-maja-landed',
+      code: 'p3x8d',
+      senderName: 'Maja',
+      recipientLabel: 'Dad',
+      look: { ...defaultLook, envelope: 'olive', seal: 'brass', sealMark: 'leaf' },
+      sentAt: minutesFromNow(-30 * 60),
+      arrivesAt: minutesFromNow(-120),
+      front: boots,
+      story: [
+        { kind: 'text', text: 'First walk in the new boots.' },
+        { kind: 'photoPair', left: jam, right: front },
+        { kind: 'photo', image: front },
+        { kind: 'text', text: 'They’re already muddy. Love you.' },
+      ],
+      heartedAt: null,
+      openedAt: null,
+    },
+    {
+      id: 'c-from-jonas',
+      code: 'j0n4s',
+      senderName: 'Jonas',
+      recipientLabel: 'Daniel',
+      look: { ...defaultLook, envelope: 'tobacco', seal: 'ochre', sealMark: 'sun' },
+      sentAt: minutesFromNow(-9 * 24 * 60),
+      arrivesAt: minutesFromNow(-8 * 24 * 60),
+      front,
+      story: [{ kind: 'text', text: 'Look what I found from 2009. We were so young.' }],
+      heartedAt: minutesFromNow(-8 * 24 * 60 + 5),
+      openedAt: minutesFromNow(-8 * 24 * 60 + 2),
+    },
+  ];
+  return new Map(list.map((c) => [c.code, c]));
 }
 
 const sealedOf = ({ code, senderName, recipientLabel, look, sentAt, arrivesAt }: OpenCard): SealedCard => ({
@@ -62,6 +103,7 @@ const sealedOf = ({ code, senderName, recipientLabel, look, sentAt, arrivesAt }:
 export function createMockService(): PostlingService {
   const cards = seed();
   const isArrived = (c: OpenCard) => Date.parse(c.arrivesAt) <= Date.now();
+  const mine = (c: SealedCard) => c.senderName === ME;
 
   return {
     async getSealed(code) {
@@ -69,35 +111,41 @@ export function createMockService(): PostlingService {
       return c ? sealedOf(c) : null;
     },
     async claim(code) {
-      return cards.has(code) ? 'already-yours' : 'not-found';
+      const c = cards.get(code);
+      if (!c) return 'not-found';
+      return mine(c) ? 'own-card' : 'already-yours';
     },
     async open(code) {
       const c = cards.get(code);
-      return c && isArrived(c) ? c : null;
+      return c && (mine(c) || isArrived(c)) ? c : null;
+    },
+    async markOpened(code) {
+      const c = cards.get(code);
+      if (c && !c.openedAt) c.openedAt = new Date().toISOString();
     },
     async heart(cardId) {
-      for (const c of cards.values()) if (c.id === cardId) c.heartedAt = new Date().toISOString();
+      for (const c of cards.values()) if (c.id === cardId) c.heartedAt ??= new Date().toISOString();
     },
     async box() {
-      return [...cards.values()].map<BoxEntry>((c) => ({
-        ...sealedOf(c),
-        id: c.id,
-        direction: c.senderName === 'Daniel' ? 'sent' : 'received',
-        arrived: isArrived(c),
-      }));
+      return [...cards.values()]
+        .sort((a, b) => Date.parse(b.arrivesAt) - Date.parse(a.arrivesAt))
+        .map<BoxEntry>((c) => ({
+          ...sealedOf(c),
+          id: c.id,
+          direction: mine(c) ? 'sent' : 'received',
+          arrived: isArrived(c),
+          opened: !!c.openedAt,
+          front: mine(c) || isArrived(c) ? c.front : undefined,
+        }));
     },
+    isMine: mine,
     async send(draft) {
       const code = Math.random().toString(36).slice(2, 7);
-      const arrivesAt =
-        draft.arrival.kind === 'now'
-          ? new Date().toISOString()
-          : draft.arrival.kind === 'tomorrowMorning'
-            ? nextMorning().toISOString()
-            : draft.arrival.iso;
+      const arrivesAt = resolveArrival(draft.arrival);
       cards.set(code, {
         id: `c-${code}`,
         code,
-        senderName: 'Daniel',
+        senderName: ME,
         recipientLabel: draft.recipientLabel,
         look: draft.look,
         sentAt: new Date().toISOString(),
@@ -105,8 +153,13 @@ export function createMockService(): PostlingService {
         front: draft.front,
         story: draft.story,
         heartedAt: null,
+        openedAt: null,
       });
       return { code, link: `${config.linkBase}/c/${code}`, arrivesAt };
+    },
+    async landNow(code) {
+      const c = cards.get(code);
+      if (c && !isArrived(c)) c.arrivesAt = new Date().toISOString();
     },
   };
 }

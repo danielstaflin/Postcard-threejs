@@ -31,7 +31,11 @@ export type SceneCard = {
 
 export type ScenePlay = { type: 'postcard-play'; mode: SceneMode; card: SceneCard };
 
-export function toSceneCard(card: SealedCard & { front?: ImageRef; story?: StoryBlock[] }, now = new Date()): SceneCard {
+export function toSceneCard(
+  card: SealedCard & { front?: ImageRef; story?: StoryBlock[] },
+  opts: { now?: Date; frontSrc?: string } = {},
+): SceneCard {
+  const now = opts.now ?? new Date();
   const env = envelopes[card.look.envelope];
   const seal = seals[card.look.seal];
   const sealed = Date.parse(card.arrivesAt) > now.getTime();
@@ -44,7 +48,7 @@ export function toSceneCard(card: SealedCard & { front?: ImageRef; story?: Story
     sealTime: sealed ? at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : 'now',
     from: card.senderName,
     to: card.recipientLabel,
-    src: card.front?.uri,
+    src: opts.frontSrc ?? card.front?.uri,
     line: '',
     msg: firstText ?? 'There’s more inside.',
     count: photos || 1,

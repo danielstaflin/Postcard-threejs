@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { DraftProvider } from '@/state/draft';
 import { colors } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
@@ -31,13 +32,18 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    <>
+    <DraftProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="c/[code]" />
+        <Stack.Screen name="write" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="send" options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="sent/[code]" options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="c/[code]/index" />
+        <Stack.Screen name="c/[code]/open" options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="c/[code]/read" />
         <Stack.Screen name="dev/scene" options={{ presentation: 'fullScreenModal' }} />
       </Stack>
-    </>
+    </DraftProvider>
   );
 }
