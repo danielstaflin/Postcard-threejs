@@ -1,0 +1,58 @@
+import type { LetterLook } from '@/theme/letterLook';
+
+/** A photo or handwriting image stored with a card. */
+export type ImageRef = { uri: string; width: number; height: number };
+
+/** The back of the card is one scroll made of these blocks, in order. */
+export type StoryBlock =
+  | { kind: 'photo'; image: ImageRef }
+  | { kind: 'photoPair'; left: ImageRef; right: ImageRef }
+  | { kind: 'text'; text: string }
+  | { kind: 'handwriting'; image: ImageRef };
+
+/**
+ * What anyone holding the link may see before the card is theirs to open:
+ * who it's from, who it's for, its look and when it lands. Never content.
+ */
+export type SealedCard = {
+  code: string;
+  senderName: string;
+  recipientLabel: string;
+  look: LetterLook;
+  sentAt: string; // ISO
+  arrivesAt: string; // ISO
+};
+
+export type OpenCard = SealedCard & {
+  id: string;
+  front: ImageRef;
+  story: StoryBlock[];
+  heartedAt: string | null;
+};
+
+export type ClaimResult = 'claimed' | 'already-yours' | 'not-for-you' | 'own-card' | 'not-found';
+
+export type BoxEntry = SealedCard & {
+  id: string;
+  direction: 'sent' | 'received';
+  arrived: boolean;
+};
+
+/** When the card should land, as the sender picks it. */
+export type ArrivalChoice =
+  | { kind: 'tomorrowMorning' } // next 08:00 in the sender's time zone
+  | { kind: 'at'; iso: string }
+  | { kind: 'birthday'; iso: string }
+  | { kind: 'now' };
+
+export type CardDraft = {
+  recipientLabel: string;
+  /** Optional: only this email or phone number can claim the card. */
+  recipientContact?: string;
+  look: LetterLook;
+  front: ImageRef;
+  story: StoryBlock[];
+  arrival: ArrivalChoice;
+};
+
+export type SentCard = { code: string; link: string; arrivesAt: string };
