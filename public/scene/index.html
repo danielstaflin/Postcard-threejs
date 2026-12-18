@@ -102,7 +102,7 @@ body.embed .seg,body.embed #again{display:none!important}body.embed #top{justify
 </style>
 </head>
 <body>
-<div id="load">Setting the table…</div>
+<div id="load">Getting your letter ready…</div>
 <canvas id="gl"></canvas>
 <div id="vig"></div>
 <div id="top">
@@ -696,7 +696,7 @@ async function sendBird(){phase='busy';acts([]);tip();
 
 /* ---------- flight ---------- */
 let flightKind='send';
-function attachSkyEnvelope(){if(senv)S2.remove(senv);senv=env.outer.clone(true);senv.userData.grab=senv.getObjectByName('grab');S2.add(senv);carry2.on=true}
+function attachSkyEnvelope(){if(senv)S2.remove(senv);const cv0=card.visible;card.visible=false;senv=env.outer.clone(true);card.visible=cv0;senv.userData.grab=senv.getObjectByName('grab');S2.add(senv);carry2.on=true}
 async function startFlight(kind){flightKind=kind;scene=S2;phase='flight';flightT=0;acts([]);tip();hint(null);
  attachSkyEnvelope();
  if(kind==='send'){updateHud();await fade(0,.8);await wait(2.2);$('hud').classList.remove('off')}
@@ -720,6 +720,7 @@ function stepFlight(dt){flightT+=dt;const b=sbird,st=b.userData.st;
   if(t>4.3&&!stepFlight.done){stepFlight.done=true;arriveTable()}}
  if(senv)hang(senv,senv.userData.grab,b.userData.grip,carry2)}
 
+function fitNear(){const n=scene===S2?.5:.05;if(cam.near!==n){cam.near=n;cam.updateProjectionMatrix()}}
 function fmtLeft(ms){const m=Math.max(0,Math.round(ms/60000));const h=Math.floor(m/60);return h?`${h} h ${m%60} min`:`${m} min`}
 function arrival(){if(STORY.at)return new Date(STORY.at);const d=new Date(sentAt||Date.now());const a=new Date(d);a.setHours(8,0,0,0);if(a<=d)a.setDate(a.getDate()+1);return a}
 function updateHud(){if(!sentAt)sentAt=new Date();const a=arrival(),now=new Date();const tot=a-sentAt,el=now-sentAt;const p=clamp(el/tot,0,1)*100;
@@ -910,7 +911,7 @@ function frame(dt,draw=true){
   stepCrumbs(dt)}
  else stepFlight(dt);
  if(hintObj&&phase!=='busy'){toScreen(hintObj,hs);$('hint').style.transform=`translate(${hs.x}px,${hs.y}px)`}
- if(draw)R.render(scene,cam)}
+ if(draw)(fitNear(),R.render(scene,cam))}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!manual)frame(dt);requestAnimationFrame(loop)}
 
 /* ---------- boot ---------- */
@@ -929,7 +930,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!manual)fr
  buildPhotos();
  resize();
  $('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);
- window.__P={applyCard,LOOK,FOLD,get wax(){return wax},frame:(d,r)=>frame(d,r),draw:()=>R.render(scene,cam),setManual:m=>manual=m,startOpen,startSend,go:async(p)=>{},get phase(){return phase},env,card,bird,rig,cam,S1,S2,
+ window.__P={applyCard,LOOK,FOLD,get wax(){return wax},frame:(d,r)=>frame(d,r),draw:()=>(fitNear(),R.render(scene,cam)),setManual:m=>manual=m,startOpen,startSend,go:async(p)=>{},get phase(){return phase},env,card,bird,rig,cam,S1,S2,
   press:v=>{pressing=v;if(v)stamp.visible=true},flip:a=>flipA=a,cardIn,crack,cardOut,sendBird,openStory,lightbox,expandBack};
  requestAnimationFrame(loop);
  if(EMBED){document.body.classList.add('embed');
