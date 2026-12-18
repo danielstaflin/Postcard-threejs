@@ -1,0 +1,66 @@
+import { arrivalWords } from '@/data/journey';
+import type { ImageRef, SealedCard, StoryBlock } from '@/data/types';
+import { envelopes, seals } from '@/theme/letterLook';
+
+/**
+ * Messages between the app and the 3D scene (public/scene/index.html).
+ * App -> scene: `postcard-play` with a mode and the card to show.
+ * Scene -> app: `postcard-scene` events.
+ */
+export type SceneMode = 'send' | 'open';
+
+export type SceneEvent =
+  | { type: 'postcard-scene'; ev: 'ready' }
+  | { type: 'postcard-scene'; ev: 'sent' } // the dove has taken the card
+  | { type: 'postcard-scene'; ev: 'story' } // the card is turned over: show the story scroll
+  | { type: 'postcard-scene'; ev: 'haptic'; p: number | number[] }
+  | { type: 'postcard-scene'; ev: 'fps'; fps: number; worst: number };
+
+/** The card shape the scene's `applyCard` reads. */
+export type SceneCard = {
+  look: { env: string; ink: string; seal: string; wax: string; mark: string };
+  sealTime: string;
+  from: string;
+  to: string;
+  src?: string;
+  line: string;
+  msg: string;
+  count: number;
+  when: string;
+};
+
+export type ScenePlay = { type: 'postcard-play'; mode: SceneMode; card: SceneCard };
+
+export function toSceneCard(card: SealedCard & { front?: ImageRef; story?: StoryBlock[] }, now = new Date()): SceneCard {
+  const env = envelopes[card.look.envelope];
+  const seal = seals[card.look.seal];
+  const sealed = Date.parse(card.arrivesAt) > now.getTime();
+  const story = card.story ?? [];
+  const photos = story.reduce((n, b) => n + (b.kind === 'photo' ? 1 : b.kind === 'photoPair' ? 2 : 0), 0);
+  const firstText = story.find((b): b is Extract<StoryBlock, { kind: 'text' }> => b.kind === 'text')?.text;
+  const at = new Date(card.arrivesAt);
+  return {
+    look: { env: env.base, ink: env.onColor, seal: seal.wax, wax: seal.shade, mark: card.look.sealMark },
+    sealTime: sealed ? at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : 'now',
+    from: card.senderName,
+    to: card.recipientLabel,
+    src: card.front?.uri,
+    line: '',
+    msg: firstText ?? 'There’s more inside.',
+    count: photos || 1,
+    when: sealed ? arrivalWords(card.arrivesAt, now) : 'right away',
+  };
+}
+
+export function parseSceneEvent(raw: unknown): SceneEvent | null {
+  let d = raw;
+  if (typeof d === 'string') {
+    try {
+      d = JSON.parse(d);
+    } catch {
+      return null;
+    }
+  }
+  if (d && typeof d === 'object' && (d as { type?: unknown }).type === 'postcard-scene') return d as SceneEvent;
+  return null;
+}
