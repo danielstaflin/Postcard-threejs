@@ -1,5 +1,7 @@
+import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 import type { ImageRef } from '@/data/types';
 
@@ -32,11 +34,21 @@ export async function pickPhotos(opts: { multiple?: boolean } = {}): Promise<Ima
 }
 
 /**
- * The 3D scene runs in a web view that can't read the phone's files, so
- * local photos are handed over as small data URIs. Web addresses pass as is.
+ * The 3D scene runs in a web view with no files and no server of its own, so
+ * photos are handed over as small data URIs (a photo from another address
+ * couldn't be drawn in 3D). On the web the scene shares the page's address,
+ * so web addresses pass as is there.
  */
 export async function forScene(image: ImageRef): Promise<string> {
-  if (/^https?:/.test(image.uri) || image.uri.startsWith('data:')) return image.uri;
-  const out = await shrink(image.uri, image.width, image.height, 1024, true);
+  if (image.uri.startsWith('data:')) return image.uri;
+  const remote = /^https?:/.test(image.uri);
+  if (remote && Platform.OS === 'web') return image.uri;
+  let uri = image.uri;
+  if (remote) {
+    const dir = new Directory(Paths.cache, 'scene');
+    if (!dir.exists) dir.create();
+    uri = (await File.downloadFileAsync(uri, new File(dir, `front-${Date.now()}.jpg`))).uri;
+  }
+  const out = await shrink(uri, image.width, image.height, 1024, true);
   return `data:image/jpeg;base64,${out.base64}`;
 }

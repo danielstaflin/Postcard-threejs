@@ -28,7 +28,7 @@ Checks: `npm run typecheck` and `npm run lint`.
 | `src/data/` | The one seam between screens and the backend (`service.ts`), its mock, and the card types. |
 | `src/scene/` | The seal / send / open scene: a WebView on phones, an iframe on the web, and the message protocol between app and scene. |
 | `src/theme/` | Ochre & rust tokens, and the curated sets a sender can pick for their letter. |
-| `public/scene/` | The Three.js scene from the prototype, served as a page so the app and the web card share it. |
+| `public/scene/` | The Three.js scene from the prototype. The web card serves it as a page; the app packs it into one file with `npm run scene:build` (run that after editing the scene). |
 | `supabase/` | Schema, access rules, the delivery job and its Edge Function. See `supabase/README.md`. |
 
 ## Milestones

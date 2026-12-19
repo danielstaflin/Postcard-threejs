@@ -5,7 +5,7 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { colors } from '@/theme/tokens';
 import { playHaptic } from './haptics';
 import { parseSceneEvent, type SceneCard, type SceneEvent, type SceneMode } from './protocol';
-import { sceneUrl } from './sceneUrl';
+import sceneHtml from './sceneHtml.generated';
 
 type Props = {
   mode: SceneMode;
@@ -17,13 +17,17 @@ type Props = {
 
 /**
  * The seal / send / open moment. It's the prototype's Three.js scene in a
- * WebView, so the app and the web card page share one scene. The card is
- * handed over before the page loads; give this a new `key` to play again.
+ * WebView, so the app and the web card page share one scene. The page is
+ * packed into the app (scripts/build-scene.mjs), so it works offline and
+ * without a dev server. The card is handed over before the page loads; give
+ * this a new `key` to play again.
  */
 export function DoveScene({ mode, card, showFps, onEvent }: Props) {
   const handoff = useMemo(
-    () => `window.__POSTLING_PLAY=${JSON.stringify({ type: 'postcard-play', mode, card })};true;`,
-    [mode, card],
+    () =>
+      `window.__POSTLING_Q=${JSON.stringify(showFps ? '?embed&fps' : '?embed')};` +
+      `window.__POSTLING_PLAY=${JSON.stringify({ type: 'postcard-play', mode, card })};true;`,
+    [mode, card, showFps],
   );
 
   const onMessage = useCallback(
@@ -39,7 +43,7 @@ export function DoveScene({ mode, card, showFps, onEvent }: Props) {
   return (
     <View style={styles.fill}>
       <WebView
-        source={{ uri: sceneUrl({ fps: showFps }) }}
+        source={SOURCE}
         injectedJavaScriptBeforeContentLoaded={handoff}
         style={styles.fill}
         onMessage={onMessage}
@@ -55,6 +59,9 @@ export function DoveScene({ mode, card, showFps, onEvent }: Props) {
     </View>
   );
 }
+
+/** A fixed origin so the page has a normal web context. Nothing is fetched from it. */
+const SOURCE = { html: sceneHtml, baseUrl: 'https://scene.postling.local/' };
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg2 },

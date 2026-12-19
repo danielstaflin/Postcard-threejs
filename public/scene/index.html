@@ -153,7 +153,7 @@ const E={io:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,out:t=>1-Math.pow(1-t,3),out5
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- content ---------- */
-const EMBED=/[?&]embed/.test(location.search);
+const EMBED=/[?&]embed/.test((window.__POSTLING_Q||location.search));
 /* Host bridge: the app (react-native-webview) or a parent page (iframe on web). */
 const NATIVE=!!window.ReactNativeWebView;
 const toHost=m=>{try{NATIVE?window.ReactNativeWebView.postMessage(JSON.stringify(m)):parent.postMessage(m,'*')}catch(e){}};
@@ -164,7 +164,7 @@ const STORY={from:'Daniel',to:'Anna',line:'look what I found',count:11,when:'tom
 
 /* ---------- renderer ---------- */
 const cv=$('gl');
-const R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:/[?&]shot/.test(location.search)});
+const R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:/[?&]shot/.test((window.__POSTLING_Q||location.search))});
 R.setPixelRatio(Math.min(devicePixelRatio,1.75));
 R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.8;
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
@@ -941,7 +941,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!manual)fr
   toHost({type:'postcard-scene',ev:'ready'});
   /* The app sets this before the page loads. */
   if(window.__POSTLING_PLAY)play(window.__POSTLING_PLAY)}
- if(/[?&]fps/.test(location.search)){const b=document.createElement('div');b.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;font:600 13px/1 Figtree,system-ui;background:rgba(42,38,35,.8);color:#F3EEE6;padding:6px 8px;border-radius:8px;pointer-events:none';document.body.appendChild(b);
+ if(/[?&]fps/.test((window.__POSTLING_Q||location.search))){const b=document.createElement('div');b.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;font:600 13px/1 Figtree,system-ui;background:rgba(42,38,35,.8);color:#F3EEE6;padding:6px 8px;border-radius:8px;pointer-events:none';document.body.appendChild(b);
   let n=0,t0=performance.now(),worst=0,prev=t0;const tick=t=>{n++;worst=Math.max(worst,t-prev);prev=t;if(t-t0>=1000){const fps=Math.round(n*1000/(t-t0));b.textContent=fps+' fps · worst '+Math.round(worst)+' ms';toHost({type:'postcard-scene',ev:'fps',fps,worst:Math.round(worst)});n=0;t0=t;worst=0}requestAnimationFrame(tick)};requestAnimationFrame(tick)}
  else startSend()})();
 async function applyCard(c){
