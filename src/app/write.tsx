@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -5,7 +6,8 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
-import { Swatches } from '@/components/Swatches';
+import { CardBackEditor } from '@/components/CardBackEditor';
+import { EnvelopePreview } from '@/components/EnvelopePreview';
 import { TopBar } from '@/components/TopBar';
 import { arrivalWords, nextMorning, service, type ArrivalChoice, type StoryBlock } from '@/data';
 import { pickPhotos } from '@/lib/photos';
@@ -20,9 +22,51 @@ const arrivalOptions: { key: string; label: string; choice: () => ArrivalChoice 
   { key: 'now', label: 'Right away', choice: () => ({ kind: 'now' }) },
 ];
 
-/** Write a card: who it's for, the front photo, the story, its look and when it lands. */
+type Step = 'card' | 'look' | 'send';
+const steps: { key: Step; label: string }[] = [
+  { key: 'card', label: 'The card' },
+  { key: 'look', label: 'Make it yours' },
+  { key: 'send', label: 'Send' },
+];
+
+/** What you can dress, in the order of the tabs. Paper, ink and words dress the letter; the rest the envelope. */
+const parts = [
+  { key: 'envelope', label: 'Envelope', focus: 'envelope' },
+  { key: 'seal', label: 'Wax', focus: 'envelope' },
+  { key: 'sealMark', label: 'Seal mark', focus: 'envelope' },
+  { key: 'paper', label: 'Paper', focus: 'letter' },
+  { key: 'ink', label: 'Ink', focus: 'letter' },
+  { key: 'storyType', label: 'Letters', focus: 'letter' },
+] as const;
+type Part = (typeof parts)[number]['key'];
+
+type Choice = { key: string; label: string; color?: string; textColor?: string };
+const choicesFor = (part: Part): Choice[] => {
+  switch (part) {
+    case 'envelope':
+      return Object.entries(envelopes).map(([k, e]) => ({ key: k, label: e.label, color: e.base, textColor: e.onColor }));
+    case 'seal':
+      return Object.entries(seals).map(([k, s]) => ({ key: k, label: s.label, color: s.wax, textColor: s.mark }));
+    case 'sealMark':
+      return Object.entries(sealMarks).map(([k, label]) => ({ key: k, label }));
+    case 'paper':
+      return Object.entries(papers).map(([k, p]) => ({ key: k, label: p.label, color: p.color, textColor: p.dark ? colors.bg : colors.ink }));
+    case 'ink':
+      return Object.entries(inks).map(([k, i]) => ({ key: k, label: i.label, color: i.color, textColor: colors.bg }));
+    case 'storyType':
+      return [
+        { key: 'serif', label: 'Serif' },
+        { key: 'clean', label: 'Clean' },
+      ];
+  }
+};
+
+/** Write a card in three steps: the card itself, dressing the letter, and when it lands. */
 export default function Write() {
   const { draft, update } = useDraft();
+  const [step, setStep] = useState<Step>('card');
+  const [side, setSide] = useState<'front' | 'back'>('front');
+  const [part, setPart] = useState<Part>('envelope');
   const [arrivalKey, setArrivalKey] = useState('morning');
 
   // Sign with the name used last time.
@@ -31,14 +75,12 @@ export default function Write() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setLook = <K extends keyof LetterLook>(k: K, v: LetterLook[K]) => update((d) => ({ look: { ...d.look, [k]: v } }));
-
   const pickFront = async () => {
     const [p] = await pickPhotos();
     if (p) update({ front: p });
   };
 
-  const addPhotos = async () => {
+  const addPhotos = async (at: number) => {
     const ps = await pickPhotos({ multiple: true });
     if (!ps.length) return;
     // Two photos sit side by side; an odd one out gets the full width.
@@ -47,219 +89,290 @@ export default function Write() {
       const [a, b] = [ps[i], ps[i + 1]];
       blocks.push(b ? { kind: 'photoPair', left: a, right: b } : { kind: 'photo', image: a });
     }
-    update((d) => ({ story: [...d.story, ...blocks] }));
+    update((d) => ({ story: [...d.story.slice(0, at), ...blocks, ...d.story.slice(at)] }));
   };
 
-  const addWords = () => update((d) => ({ story: [...d.story, { kind: 'text', text: '' }] }));
-  const setWords = (i: number, text: string) =>
-    update((d) => ({ story: d.story.map((b, j) => (j === i && b.kind === 'text' ? { ...b, text } : b)) }));
-  const remove = (i: number) => update((d) => ({ story: d.story.filter((_, j) => j !== i) }));
+  const setLook = (k: keyof LetterLook, v: string) => {
+    if (draft.look[k] === v) return;
+    Haptics.selectionAsync().catch(() => {});
+    update((d) => ({ look: { ...d.look, [k]: v } }));
+  };
 
-  const ready = draft.senderName.trim().length > 0 && draft.recipientLabel.trim().length > 0 && !!draft.front;
+  const cardReady = draft.senderName.trim().length > 0 && draft.recipientLabel.trim().length > 0 && !!draft.front;
+  const missing = !draft.recipientLabel.trim()
+    ? 'who it’s for'
+    : !draft.senderName.trim()
+      ? 'your name'
+      : !draft.front
+        ? 'a front photo'
+        : null;
+
+  const next = () => {
+    if (step === 'card') {
+      if (!cardReady) {
+        Alert.alert('Almost there', `Add ${missing} first.`);
+        return;
+      }
+      setStep('look');
+    } else if (step === 'look') setStep('send');
+  };
 
   const seal = () => {
-    if (!ready) {
-      Alert.alert('Almost there', 'Add your name, who it’s for and a front photo first.');
-      return;
-    }
     const chosen = arrivalOptions.find((o) => o.key === arrivalKey)!.choice();
     update({ arrival: chosen, story: draft.story.filter((b) => b.kind !== 'text' || b.text.trim()) });
     router.push('/send');
   };
 
-  const landsAt =
-    arrivalKey === 'morning' ? arrivalWords(nextMorning().toISOString()) : arrivalKey === 'soon' ? 'in 2 minutes' : 'right away';
+  const landsAt = arrivalKey === 'morning' ? arrivalWords(nextMorning().toISOString()) : arrivalKey === 'soon' ? 'in 2 minutes' : 'right away';
+  const focus = parts.find((p) => p.key === part)!.focus;
+  const env = envelopes[draft.look.envelope];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <TopBar title="Write a card" close />
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+      <TopBar title="Write a card" close={step === 'card'} onBack={step === 'card' ? undefined : () => setStep(step === 'send' ? 'look' : 'card')} />
+      <Steps current={step} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-          <Section title="Your name">
-            <TextInput
-              value={draft.senderName}
-              onChangeText={(t) => update({ senderName: t })}
-              placeholder="How they know you"
-              placeholderTextColor={colors.mute}
-              style={styles.input}
-              maxLength={40}
-              autoComplete="given-name"
-              returnKeyType="done"
-            />
-          </Section>
-
-          <Section title="Who is it for?">
-            <TextInput
-              value={draft.recipientLabel}
-              onChangeText={(t) => update({ recipientLabel: t })}
-              placeholder="Grandma, Jonas, my old friend…"
-              placeholderTextColor={colors.mute}
-              style={styles.input}
-              maxLength={40}
-              returnKeyType="done"
-            />
-          </Section>
-
-          <Section title="The front">
-            <Pressable onPress={pickFront} style={styles.front} accessibilityRole="button" accessibilityLabel="Choose the front photo">
-              {draft.front ? (
-                <Image source={{ uri: draft.front.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-              ) : (
-                <Text style={styles.frontHint}>Choose one photo</Text>
-              )}
-            </Pressable>
-          </Section>
-
-          <Section title="The story on the back">
-            {draft.story.map((b, i) => (
-              <View key={i} style={styles.block}>
-                {b.kind === 'text' ? (
+          {step === 'card' && (
+            <>
+              {/* The address, written on a strip of the envelope */}
+              <View style={[styles.address, { backgroundColor: env.base }]}>
+                <View style={styles.addrRow}>
+                  <Text style={[styles.addrLabel, { color: env.onColor }]}>To</Text>
                   <TextInput
-                    value={b.text}
-                    onChangeText={(t) => setWords(i, t)}
-                    placeholder="Write a few words…"
-                    placeholderTextColor={colors.mute}
-                    style={[styles.input, styles.words]}
-                    multiline
+                    value={draft.recipientLabel}
+                    onChangeText={(t) => update({ recipientLabel: t })}
+                    placeholder="Grandma, Jonas, an old friend"
+                    placeholderTextColor={env.onColor + '99'}
+                    style={[styles.addrInput, styles.addrTo, { color: env.onColor }]}
+                    maxLength={40}
+                    returnKeyType="done"
+                    accessibilityLabel="Who it’s for"
                   />
-                ) : b.kind === 'handwriting' ? (
-                  <View style={[styles.inkBox, { backgroundColor: papers[draft.look.paper].color }]}>
-                    <Image
-                      source={{ uri: b.image.uri }}
-                      tintColor={papers[draft.look.paper].dark ? inks[draft.look.ink].onNight : inks[draft.look.ink].color}
-                      style={{ width: '100%', aspectRatio: b.image.width / b.image.height }}
-                      contentFit="contain"
-                      accessibilityLabel="Your handwriting"
-                    />
-                  </View>
-                ) : b.kind === 'photoPair' ? (
-                  <View style={styles.pair}>
-                    <Image source={{ uri: b.left.uri }} style={styles.thumb} contentFit="cover" />
-                    <Image source={{ uri: b.right.uri }} style={styles.thumb} contentFit="cover" />
-                  </View>
-                ) : (
-                  <Image source={{ uri: b.image.uri }} style={styles.wide} contentFit="cover" />
-                )}
-                <Pressable onPress={() => remove(i)} style={styles.remove} accessibilityRole="button" accessibilityLabel="Remove">
-                  <Text style={styles.removeText}>Remove</Text>
-                </Pressable>
+                </View>
+                <View style={[styles.addrRule, { backgroundColor: env.onColor }]} />
+                <View style={styles.addrRow}>
+                  <Text style={[styles.addrLabel, { color: env.onColor }]}>From</Text>
+                  <TextInput
+                    value={draft.senderName}
+                    onChangeText={(t) => update({ senderName: t })}
+                    placeholder="Your name"
+                    placeholderTextColor={env.onColor + '99'}
+                    style={[styles.addrInput, { color: env.onColor }]}
+                    maxLength={40}
+                    autoComplete="given-name"
+                    returnKeyType="done"
+                    accessibilityLabel="Your name"
+                  />
+                </View>
               </View>
-            ))}
-            <View style={styles.addRow}>
-              <Button label="Words" tone="ghost" style={styles.add} onPress={addWords} accessibilityLabel="Add words" />
-              <Button label="Photos" tone="ghost" style={styles.add} onPress={addPhotos} accessibilityLabel="Add photos" />
-            </View>
-            <Button label="Handwriting" tone="ghost" onPress={() => router.push('/handwriting')} accessibilityLabel="Add handwriting from paper" />
-            <Text style={styles.note}>Write on real paper and photograph it. Your writing goes on the card.</Text>
-          </Section>
 
-          <Section title="Make it yours">
-            <Swatches
-              label="Envelope"
-              value={draft.look.envelope}
-              onChange={(v) => setLook('envelope', v)}
-              options={Object.entries(envelopes).map(([k, e]) => ({ key: k as LetterLook['envelope'], label: e.label, color: e.base, textColor: e.onColor }))}
-            />
-            <Swatches
-              label="Seal"
-              value={draft.look.seal}
-              onChange={(v) => setLook('seal', v)}
-              options={Object.entries(seals).map(([k, e]) => ({ key: k as LetterLook['seal'], label: e.label, color: e.wax, textColor: e.mark }))}
-            />
-            <Swatches
-              label="Seal mark"
-              value={draft.look.sealMark}
-              onChange={(v) => setLook('sealMark', v)}
-              options={Object.entries(sealMarks).map(([k, label]) => ({ key: k as LetterLook['sealMark'], label }))}
-            />
-            <Swatches
-              label="Paper"
-              value={draft.look.paper}
-              onChange={(v) => setLook('paper', v)}
-              options={Object.entries(papers).map(([k, p]) => ({ key: k as LetterLook['paper'], label: p.label, color: p.color, textColor: p.dark ? colors.bg : colors.ink }))}
-            />
-            <Swatches
-              label="Words"
-              value={draft.look.storyType}
-              onChange={(v) => setLook('storyType', v)}
-              options={[
-                { key: 'serif', label: 'Serif' },
-                { key: 'clean', label: 'Clean' },
-              ]}
-            />
-            <Swatches
-              label="Ink"
-              value={draft.look.ink}
-              onChange={(v) => setLook('ink', v)}
-              options={Object.entries(inks).map(([k, i]) => ({ key: k as LetterLook['ink'], label: i.label, color: i.color, textColor: colors.bg }))}
-            />
-          </Section>
+              <View style={styles.sides} accessibilityRole="tablist">
+                {(['front', 'back'] as const).map((s) => (
+                  <Pressable
+                    key={s}
+                    onPress={() => setSide(s)}
+                    style={[styles.sideTab, side === s && styles.sideOn]}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: side === s }}>
+                    <Text style={[styles.sideText, side === s && styles.sideTextOn]}>{s === 'front' ? 'Front' : 'Back'}</Text>
+                  </Pressable>
+                ))}
+              </View>
 
-          <Section title="When does it land?">
-            <Swatches
-              label={`Lands ${landsAt}`}
-              value={arrivalKey}
-              onChange={setArrivalKey}
-              options={arrivalOptions.map((o) => ({ key: o.key, label: o.label }))}
-            />
-          </Section>
+              {side === 'front' ? (
+                <>
+                  <Pressable onPress={pickFront} style={[styles.front, !draft.front && styles.frontEmpty]} accessibilityRole="button" accessibilityLabel={draft.front ? 'Change the front photo' : 'Choose the front photo'}>
+                    {draft.front ? (
+                      <>
+                        <Image source={{ uri: draft.front.uri }} style={styles.frontImg} contentFit="cover" />
+                        <View style={styles.change}>
+                          <Text style={styles.changeText}>Change</Text>
+                        </View>
+                      </>
+                    ) : (
+                      <>
+                        <Text style={styles.frontTitle}>The front</Text>
+                        <Text style={styles.frontHint}>One photo, the first thing they see. Tap to choose it.</Text>
+                      </>
+                    )}
+                  </Pressable>
+                  {draft.front && (
+                    <Button label="Turn it over" tone="ghost" onPress={() => setSide('back')} accessibilityLabel="Turn the card over to write the back" />
+                  )}
+                </>
+              ) : (
+                <CardBackEditor
+                  story={draft.story}
+                  look={draft.look}
+                  senderName={draft.senderName}
+                  onChange={(story) => update({ story })}
+                  onAdd={(kind, at) =>
+                    kind === 'photos' ? addPhotos(at) : router.push({ pathname: '/handwriting', params: { at: String(at) } })
+                  }
+                />
+              )}
+            </>
+          )}
 
-          <Button label="Seal it" tone="rust" onPress={seal} disabled={!ready} />
+          {step === 'look' && (
+            <>
+              <EnvelopePreview look={draft.look} senderName={draft.senderName} recipientLabel={draft.recipientLabel} focus={focus} />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.partTabs} accessibilityRole="tablist">
+                {parts.map((p) => (
+                  <Pressable
+                    key={p.key}
+                    onPress={() => setPart(p.key)}
+                    style={[styles.partTab, part === p.key && styles.partOn]}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: part === p.key }}>
+                    <Text style={[styles.partText, part === p.key && styles.partTextOn]} numberOfLines={1}>
+                      {p.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <View style={styles.choices} accessibilityRole="radiogroup">
+                {choicesFor(part).map((c) => {
+                  const on = draft.look[part] === c.key;
+                  return (
+                    <Pressable
+                      key={c.key}
+                      onPress={() => setLook(part, c.key)}
+                      style={styles.choice}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={c.label}>
+                      <View style={[styles.dot, c.color ? { backgroundColor: c.color } : styles.dotWord, on && styles.dotOn]}>
+                        {!c.color && (
+                          <Text style={styles.dotWordText} numberOfLines={1}>
+                            {c.label}
+                          </Text>
+                        )}
+                      </View>
+                      {c.color && (
+                        <Text style={[styles.choiceLabel, on && styles.choiceLabelOn]} numberOfLines={1}>
+                          {c.label}
+                        </Text>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </>
+          )}
+
+          {step === 'send' && (
+            <>
+              <EnvelopePreview look={draft.look} senderName={draft.senderName} recipientLabel={draft.recipientLabel} focus="envelope" />
+              <Text style={styles.h2} accessibilityRole="header">
+                When does it land with {draft.recipientLabel.trim()}?
+              </Text>
+              <View style={styles.whenList} accessibilityRole="radiogroup">
+                {arrivalOptions.map((o) => {
+                  const on = o.key === arrivalKey;
+                  return (
+                    <Pressable key={o.key} onPress={() => setArrivalKey(o.key)} style={[styles.when, on && styles.whenOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+                      <Text style={[styles.whenText, on && styles.whenTextOn]}>{o.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={styles.note}>It lands {landsAt}. They can see it’s coming, but it stays sealed until then.</Text>
+            </>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
+      <View style={styles.footer}>
+        {step === 'send' ? (
+          <Button label="Seal it" tone="rust" onPress={seal} />
+        ) : (
+          <Button label={step === 'card' ? 'Next: make it yours' : 'Next: when it lands'} tone="ink" onPress={next} />
+        )}
+      </View>
     </SafeAreaView>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Steps({ current }: { current: Step }) {
+  const at = steps.findIndex((s) => s.key === current);
   return (
-    <View style={styles.section}>
-      <Text style={styles.h2} accessibilityRole="header">
-        {title}
-      </Text>
-      {children}
+    <View style={styles.steps} accessibilityLabel={`Step ${at + 1} of 3: ${steps[at].label}`}>
+      {steps.map((s, i) => (
+        <View key={s.key} style={styles.stepItem}>
+          <View style={[styles.stepBar, i <= at && styles.stepBarOn]} />
+          <Text style={[styles.stepText, i === at && styles.stepTextOn]} numberOfLines={1}>
+            {s.label}
+          </Text>
+        </View>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  page: { padding: 20, gap: 28, paddingBottom: 60 },
-  section: { gap: 12 },
-  h2: { fontFamily: fonts.serif, fontSize: 22, color: colors.ink },
-  input: {
-    minHeight: 52,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontFamily: fonts.ui,
-    fontSize: 18,
-    color: colors.ink,
-  },
-  words: { minHeight: 96, textAlignVertical: 'top', fontFamily: fonts.serif, fontSize: 20 },
+  page: { padding: 20, gap: 18, paddingBottom: 40 },
+  steps: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingBottom: 4 },
+  stepItem: { flex: 1, gap: 6 },
+  stepBar: { height: 4, borderRadius: 2, backgroundColor: colors.line },
+  stepBarOn: { backgroundColor: colors.rust },
+  stepText: { fontFamily: fonts.uiMedium, fontSize: 13, color: colors.mute },
+  stepTextOn: { color: colors.ink, fontFamily: fonts.uiSemiBold },
+
+  address: { borderRadius: radius.lg, paddingHorizontal: 18, paddingVertical: 10 },
+  addrRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
+  addrLabel: { fontFamily: fonts.uiSemiBold, fontSize: 15, width: 44, opacity: 0.8 },
+  addrInput: { flex: 1, fontFamily: fonts.ui, fontSize: 18, paddingVertical: 8 },
+  addrTo: { fontFamily: fonts.serif, fontSize: 22 },
+  addrRule: { height: 1, opacity: 0.25 },
+
+  sides: { flexDirection: 'row', backgroundColor: colors.bg2, borderRadius: radius.md, padding: 4, alignSelf: 'center' },
+  sideTab: { minHeight: 44, minWidth: 110, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  sideOn: { backgroundColor: colors.card, shadowColor: '#2A2623', shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  sideText: { fontFamily: fonts.uiSemiBold, fontSize: 16, color: colors.mute },
+  sideTextOn: { color: colors.ink },
+
   front: {
-    aspectRatio: 4 / 3,
+    aspectRatio: 4 / 5,
     borderRadius: radius.lg,
+    overflow: 'hidden',
     backgroundColor: colors.bg2,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
+    shadowColor: '#2A2623',
+    shadowOpacity: 0.14,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
-  frontHint: { fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.mute },
-  block: { gap: 6 },
-  pair: { flexDirection: 'row', gap: 8 },
-  thumb: { flex: 1, aspectRatio: 1, borderRadius: radius.sm },
-  wide: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.sm },
-  remove: { alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center', paddingHorizontal: 8 },
-  removeText: { fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.rust },
-  addRow: { flexDirection: 'row', gap: 10 },
-  add: { flex: 1, paddingHorizontal: 12 },
-  inkBox: { borderRadius: radius.sm, padding: 12, borderWidth: 1, borderColor: colors.line },
-  note: { fontFamily: fonts.ui, fontSize: 15, color: colors.mute },
+  frontEmpty: { borderWidth: 1.5, borderColor: colors.line, borderStyle: 'dashed', padding: 32, gap: 8 },
+  frontTitle: { fontFamily: fonts.serif, fontSize: 26, color: colors.ink },
+  frontHint: { fontFamily: fonts.ui, fontSize: 17, color: colors.mute, textAlign: 'center' },
+  frontImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  change: { position: 'absolute', right: 12, bottom: 12, backgroundColor: 'rgba(42,38,35,.72)', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },
+  changeText: { fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.bg },
+
+  partTabs: { gap: 8, paddingVertical: 2 },
+  partTab: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: colors.bg2 },
+  partOn: { backgroundColor: colors.ink },
+  partText: { fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.ink },
+  partTextOn: { color: colors.bg },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, justifyContent: 'center', paddingTop: 6 },
+  choice: { alignItems: 'center', gap: 6, width: 76 },
+  dot: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderColor: 'rgba(42,38,35,.12)', alignItems: 'center', justifyContent: 'center' },
+  dotWord: { width: 76, height: 52, borderRadius: radius.md, backgroundColor: colors.card },
+  dotOn: { borderWidth: 3, borderColor: colors.ink, transform: [{ scale: 1.08 }] },
+  dotWordText: { fontFamily: fonts.uiSemiBold, fontSize: 14, color: colors.ink },
+  choiceLabel: { fontFamily: fonts.uiMedium, fontSize: 13, color: colors.mute },
+  choiceLabelOn: { color: colors.ink, fontFamily: fonts.uiSemiBold },
+
+  h2: { fontFamily: fonts.serif, fontSize: 22, color: colors.ink },
+  whenList: { gap: 10 },
+  when: { minHeight: 56, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 18, justifyContent: 'center' },
+  whenOn: { borderColor: colors.ink, borderWidth: 2.5 },
+  whenText: { fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink },
+  whenTextOn: {},
+  note: { fontFamily: fonts.ui, fontSize: 16, color: colors.mute },
+  footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.bg },
 });

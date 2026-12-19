@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +21,8 @@ type Step = { kind: 'start' } | { kind: 'lifting'; src: string } | { kind: 'done
  */
 export default function Handwriting() {
   const { draft, update } = useDraft();
+  // Where on the back it goes; the end if not given.
+  const { at } = useLocalSearchParams<{ at?: string }>();
   const [step, setStep] = useState<Step>({ kind: 'start' });
   const paper = papers[draft.look.paper];
   const ink = paper.dark ? inks[draft.look.ink].onNight : inks[draft.look.ink].color;
@@ -47,7 +49,10 @@ export default function Handwriting() {
   );
 
   const add = (image: ImageRef) => {
-    update((d) => ({ story: [...d.story, { kind: 'handwriting', image }] }));
+    update((d) => {
+      const i = at === undefined ? d.story.length : Math.max(0, Math.min(d.story.length, Number(at) || 0));
+      return { story: [...d.story.slice(0, i), { kind: 'handwriting', image }, ...d.story.slice(i)] };
+    });
     router.back();
   };
 
