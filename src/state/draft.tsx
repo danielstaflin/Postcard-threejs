@@ -4,6 +4,7 @@ import type { ArrivalChoice, ImageRef, StoryBlock } from '@/data/types';
 import { defaultLook, type LetterLook } from '@/theme/letterLook';
 
 export type Draft = {
+  senderName: string;
   recipientLabel: string;
   front: ImageRef | null;
   story: StoryBlock[];
@@ -11,7 +12,8 @@ export type Draft = {
   arrival: ArrivalChoice;
 };
 
-const empty = (): Draft => ({
+const empty = (senderName = ''): Draft => ({
+  senderName,
   recipientLabel: '',
   front: null,
   story: [],
@@ -34,7 +36,8 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     () => ({
       draft,
       update: (patch) => setDraft((d) => ({ ...d, ...(typeof patch === 'function' ? patch(d) : patch) })),
-      reset: () => setDraft(empty()),
+      // Keep the name: it's the same person writing the next card.
+      reset: () => setDraft((d) => empty(d.senderName)),
     }),
     [draft],
   );

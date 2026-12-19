@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TopBar } from '@/components/TopBar';
@@ -28,7 +28,8 @@ export default function Send() {
         toSceneCard(
           {
             code: '',
-            senderName: 'Daniel',
+            senderName: draft.senderName,
+            mine: true,
             recipientLabel: draft.recipientLabel,
             look: draft.look,
             sentAt: new Date().toISOString(),
@@ -47,15 +48,23 @@ export default function Send() {
   const onEvent = async (e: SceneEvent) => {
     if (e.ev !== 'sent' || sending.current || !draft.front) return;
     sending.current = true;
-    const sent = await service.send({
-      recipientLabel: draft.recipientLabel,
-      look: draft.look,
-      front: draft.front,
-      story: draft.story,
-      arrival: draft.arrival,
-    });
-    reset();
-    router.replace({ pathname: '/sent/[code]', params: { code: sent.code, link: sent.link } });
+    try {
+      const sent = await service.send({
+        senderName: draft.senderName,
+        recipientLabel: draft.recipientLabel,
+        look: draft.look,
+        front: draft.front,
+        story: draft.story,
+        arrival: draft.arrival,
+      });
+      reset();
+      router.replace({ pathname: '/sent/[code]', params: { code: sent.code, link: sent.link } });
+    } catch {
+      sending.current = false;
+      Alert.alert('It didn’t send', 'Check your connection and try again. Your card is still here.', [
+        { text: 'OK', onPress: () => router.back() },
+      ]);
+    }
   };
 
   return (

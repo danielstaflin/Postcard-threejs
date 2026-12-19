@@ -2,7 +2,7 @@ import type { BoxEntry, CardDraft, ClaimResult, OpenCard, SealedCard, SentCard }
 
 /**
  * The single seam between screens and the backend. Screens only talk to
- * this interface, so the app runs on mock data until Supabase is wired up
+ * this interface, so the app runs on mock data until the Convex backend is set (EXPO_PUBLIC_CONVEX_URL)
  * (a lesson kept from v1).
  */
 export interface PostlingService {
@@ -14,11 +14,15 @@ export interface PostlingService {
   open(code: string): Promise<OpenCard | null>;
   /** The recipient broke the seal: from now on it's a keepsake. */
   markOpened(code: string): Promise<void>;
-  heart(cardId: string): Promise<void>;
+  heart(code: string): Promise<void>;
   box(): Promise<BoxEntry[]>;
   send(draft: CardDraft): Promise<SentCard>;
   /** Whether the signed-in person sent this card. */
   isMine(card: SealedCard): boolean;
+  /** The name your cards are signed with, if you've given one. */
+  myName(): Promise<string | null>;
+  /** Where to tell this phone that a card has landed. */
+  setPushToken(token: string): Promise<void>;
   /** Test builds only: make a card land now instead of waiting. */
   landNow?(code: string): Promise<void>;
 }

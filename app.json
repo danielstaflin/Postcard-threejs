@@ -61,7 +61,8 @@
           "savePhotosPermission": "Postling saves photos from cards you receive.",
           "isAccessMediaLocationEnabled": false
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

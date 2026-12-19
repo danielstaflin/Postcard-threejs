@@ -21,6 +21,8 @@ export type SealedCard = {
   look: LetterLook;
   sentAt: string; // ISO
   arrivesAt: string; // ISO
+  /** You sent this card. */
+  mine: boolean;
 };
 
 export type OpenCard = SealedCard & {
@@ -51,6 +53,7 @@ export type ArrivalChoice =
   | { kind: 'now' };
 
 export type CardDraft = {
+  senderName: string;
   recipientLabel: string;
   /** Optional: only this email or phone number can claim the card. */
   recipientContact?: string;

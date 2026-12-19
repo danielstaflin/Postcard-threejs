@@ -4,6 +4,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { mockDataEnabled } from '@/config';
+import { registerForPush } from '@/lib/push';
 import { Route } from '@/components/Route';
 import { TopBar } from '@/components/TopBar';
 import { arrivalWords, clockTime, journeyProgress, service, timeLeftWords, type OpenCard, type SealedCard } from '@/data';
@@ -19,12 +21,26 @@ export default function CardLink() {
   const [sealed, setSealed] = useState<SealedCard | null | undefined>(undefined);
   const [open, setOpen] = useState<OpenCard | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const [forSomeoneElse, setForSomeoneElse] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const s = await service.getSealed(code);
-    setSealed(s);
-    setOpen(s ? await service.open(code) : null);
-    setNow(new Date());
+    try {
+      const s = await service.getSealed(code);
+      // Opening someone else's link makes it yours, and nobody else's.
+      if (s && !s.mine) {
+        const claim = await service.claim(code);
+        setForSomeoneElse(claim === 'not-for-you');
+        // Now there's a letter on its way to this phone, ask to say when it lands.
+        if (claim !== 'not-for-you' && claim !== 'not-found' && !mockDataEnabled) registerForPush();
+      }
+      setSealed(s);
+      setOpen(s ? await service.open(code) : null);
+      setNow(new Date());
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
   }, [code]);
 
   useFocusEffect(
@@ -44,12 +60,35 @@ export default function CardLink() {
     return () => clearInterval(id);
   }, [sealed, open, load]);
 
-  if (sealed === undefined) return <View style={styles.fill} />;
+  if (sealed === undefined) {
+    return failed ? (
+      <SafeAreaView style={[styles.fill, styles.page]}>
+        <Text style={styles.h1}>Couldn’t reach the post</Text>
+        <Text style={styles.body}>Check your connection and try again.</Text>
+        <Button label="Try again" tone="ghost" onPress={load} />
+      </SafeAreaView>
+    ) : (
+      <View style={styles.fill} />
+    );
+  }
 
   if (sealed === null) {
     return (
       <SafeAreaView style={[styles.fill, styles.page]}>
         <Text style={styles.h1}>This link doesn’t lead to a card</Text>
+        <Button label="Go home" tone="ghost" onPress={() => router.replace('/')} />
+      </SafeAreaView>
+    );
+  }
+
+  if (forSomeoneElse) {
+    return (
+      <SafeAreaView style={[styles.fill, styles.page]}>
+        <TopBar />
+        <Text style={styles.h1}>This letter is for someone else</Text>
+        <Text style={styles.body}>
+          {sealed.senderName}’s letter to {sealed.recipientLabel} was already opened on another phone. Only that phone can read it.
+        </Text>
         <Button label="Go home" tone="ghost" onPress={() => router.replace('/')} />
       </SafeAreaView>
     );

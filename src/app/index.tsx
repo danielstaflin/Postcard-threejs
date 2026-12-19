@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -18,9 +18,10 @@ export default function Home() {
 
   useFocusEffect(
     useCallback(() => {
-      service.box().then(setBox);
+      const refresh = () => service.box().then(setBox, () => {});
+      refresh();
       // Keep "in the air" honest while the screen is open.
-      const id = setInterval(() => service.box().then(setBox), 10_000);
+      const id = setInterval(refresh, 10_000);
       return () => clearInterval(id);
     }, []),
   );
@@ -30,6 +31,18 @@ export default function Home() {
   const keepsakes = box.filter((c) => c.arrived && (c.opened || c.direction === 'sent'));
 
   const go = (c: BoxEntry) => router.push({ pathname: '/c/[code]', params: { code: c.code } });
+
+  // A letter link pasted from a chat (or just its code).
+  const [link, setLink] = useState('');
+  const openLink = () => {
+    const code = (/\/c\/([a-z0-9]+)/i.exec(link)?.[1] ?? link).trim().toLowerCase();
+    if (!/^[a-z0-9]{4,16}$/.test(code)) {
+      Alert.alert('That doesn’t look like a letter link', 'Copy the whole link from the message and paste it here.');
+      return;
+    }
+    setLink('');
+    router.push({ pathname: '/c/[code]', params: { code } });
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -59,6 +72,24 @@ export default function Home() {
           ) : (
             inTheAir.map((c) => <Row key={c.id} entry={c} detail={`Lands ${arrivalWords(c.arrivesAt)}`} onPress={() => go(c)} />)
           )}
+        </Section>
+
+        <Section title="Got a letter link?">
+          <View style={styles.linkRow}>
+            <TextInput
+              value={link}
+              onChangeText={setLink}
+              placeholder="Paste it here"
+              placeholderTextColor={colors.mute}
+              style={styles.linkInput}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="go"
+              onSubmitEditing={openLink}
+              accessibilityLabel="Letter link"
+            />
+            <Button label="Open" tone="ink" onPress={openLink} disabled={!link.trim()} />
+          </View>
         </Section>
 
         <Section title="Keepsakes">
@@ -124,6 +155,19 @@ function Row({ entry, detail, onPress }: { entry: BoxEntry; detail: string; onPr
 }
 
 const styles = StyleSheet.create({
+  linkRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  linkInput: {
+    flex: 1,
+    minHeight: 52,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+    paddingHorizontal: 14,
+    fontFamily: fonts.ui,
+    fontSize: 17,
+    color: colors.ink,
+  },
   safe: { flex: 1, backgroundColor: colors.bg },
   page: { padding: 20, gap: 24, paddingBottom: 48 },
   section: { gap: 10 },

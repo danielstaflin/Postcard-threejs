@@ -25,7 +25,7 @@ export default function Read() {
   const mine = service.isMine(card);
 
   const heart = async () => {
-    await service.heart(card.id);
+    await service.heart(card.code);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setCard({ ...card, heartedAt: new Date().toISOString() });
   };

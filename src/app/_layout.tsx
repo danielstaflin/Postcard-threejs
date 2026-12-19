@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { openLettersFromNotifications } from '@/lib/push';
 import { DraftProvider } from '@/state/draft';
 import { colors } from '@/theme/tokens';
 
@@ -28,6 +29,8 @@ export default function RootLayout() {
   useEffect(() => {
     if (loaded || error) SplashScreen.hideAsync();
   }, [loaded, error]);
+
+  useEffect(() => openLettersFromNotifications(), []);
 
   if (!loaded && !error) return null;
 

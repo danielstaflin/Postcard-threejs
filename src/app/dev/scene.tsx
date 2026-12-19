@@ -24,6 +24,7 @@ export default function SceneCheck() {
       toSceneCard({
         code: 'test',
         senderName: 'Daniel',
+        mine: true,
         recipientLabel: 'Grandma',
         look: defaultLook,
         sentAt: new Date().toISOString(),

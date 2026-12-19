@@ -1,13 +1,13 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Swatches } from '@/components/Swatches';
 import { TopBar } from '@/components/TopBar';
-import { arrivalWords, nextMorning, type ArrivalChoice, type StoryBlock } from '@/data';
+import { arrivalWords, nextMorning, service, type ArrivalChoice, type StoryBlock } from '@/data';
 import { pickPhotos } from '@/lib/photos';
 import { useDraft } from '@/state/draft';
 import { envelopes, inks, papers, sealMarks, seals, type LetterLook } from '@/theme/letterLook';
@@ -24,6 +24,12 @@ const arrivalOptions: { key: string; label: string; choice: () => ArrivalChoice 
 export default function Write() {
   const { draft, update } = useDraft();
   const [arrivalKey, setArrivalKey] = useState('morning');
+
+  // Sign with the name used last time.
+  useEffect(() => {
+    if (!draft.senderName) service.myName().then((n) => n && update((d) => (d.senderName ? {} : { senderName: n })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setLook = <K extends keyof LetterLook>(k: K, v: LetterLook[K]) => update((d) => ({ look: { ...d.look, [k]: v } }));
 
@@ -49,11 +55,11 @@ export default function Write() {
     update((d) => ({ story: d.story.map((b, j) => (j === i && b.kind === 'text' ? { ...b, text } : b)) }));
   const remove = (i: number) => update((d) => ({ story: d.story.filter((_, j) => j !== i) }));
 
-  const ready = draft.recipientLabel.trim().length > 0 && !!draft.front;
+  const ready = draft.senderName.trim().length > 0 && draft.recipientLabel.trim().length > 0 && !!draft.front;
 
   const seal = () => {
     if (!ready) {
-      Alert.alert('Almost there', 'Add who it’s for and a front photo first.');
+      Alert.alert('Almost there', 'Add your name, who it’s for and a front photo first.');
       return;
     }
     const chosen = arrivalOptions.find((o) => o.key === arrivalKey)!.choice();
@@ -69,6 +75,19 @@ export default function Write() {
       <TopBar title="Write a card" close />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+          <Section title="Your name">
+            <TextInput
+              value={draft.senderName}
+              onChangeText={(t) => update({ senderName: t })}
+              placeholder="How they know you"
+              placeholderTextColor={colors.mute}
+              style={styles.input}
+              maxLength={40}
+              autoComplete="given-name"
+              returnKeyType="done"
+            />
+          </Section>
+
           <Section title="Who is it for?">
             <TextInput
               value={draft.recipientLabel}

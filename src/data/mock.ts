@@ -27,6 +27,7 @@ function seed() {
       id: 'c-to-grandma',
       code: 'k7q2m',
       senderName: ME,
+      mine: true,
       recipientLabel: 'Grandma',
       look: defaultLook,
       sentAt: minutesFromNow(-300),
@@ -43,6 +44,7 @@ function seed() {
       id: 'c-from-maja-soon',
       code: 'm4j2a',
       senderName: 'Maja',
+      mine: false,
       recipientLabel: 'Dad',
       look: { ...defaultLook, envelope: 'inkBlue', seal: 'brass', sealMark: 'star' },
       sentAt: minutesFromNow(-10),
@@ -60,6 +62,7 @@ function seed() {
       id: 'c-from-maja-landed',
       code: 'p3x8d',
       senderName: 'Maja',
+      mine: false,
       recipientLabel: 'Dad',
       look: { ...defaultLook, envelope: 'olive', seal: 'brass', sealMark: 'leaf' },
       sentAt: minutesFromNow(-30 * 60),
@@ -78,6 +81,7 @@ function seed() {
       id: 'c-from-jonas',
       code: 'j0n4s',
       senderName: 'Jonas',
+      mine: false,
       recipientLabel: 'Daniel',
       look: { ...defaultLook, envelope: 'tobacco', seal: 'ochre', sealMark: 'sun' },
       sentAt: minutesFromNow(-9 * 24 * 60),
@@ -91,19 +95,20 @@ function seed() {
   return new Map(list.map((c) => [c.code, c]));
 }
 
-const sealedOf = ({ code, senderName, recipientLabel, look, sentAt, arrivesAt }: OpenCard): SealedCard => ({
+const sealedOf = ({ code, senderName, recipientLabel, look, sentAt, arrivesAt, mine }: OpenCard): SealedCard => ({
   code,
   senderName,
   recipientLabel,
   look,
   sentAt,
   arrivesAt,
+  mine,
 });
 
 export function createMockService(): PostlingService {
   const cards = seed();
   const isArrived = (c: OpenCard) => Date.parse(c.arrivesAt) <= Date.now();
-  const mine = (c: SealedCard) => c.senderName === ME;
+  const mine = (c: SealedCard) => c.mine;
 
   return {
     async getSealed(code) {
@@ -123,9 +128,14 @@ export function createMockService(): PostlingService {
       const c = cards.get(code);
       if (c && !c.openedAt) c.openedAt = new Date().toISOString();
     },
-    async heart(cardId) {
-      for (const c of cards.values()) if (c.id === cardId) c.heartedAt ??= new Date().toISOString();
+    async heart(code) {
+      const c = cards.get(code);
+      if (c) c.heartedAt ??= new Date().toISOString();
     },
+    async myName() {
+      return ME;
+    },
+    async setPushToken() {},
     async box() {
       return [...cards.values()]
         .sort((a, b) => Date.parse(b.arrivesAt) - Date.parse(a.arrivesAt))
@@ -145,7 +155,8 @@ export function createMockService(): PostlingService {
       cards.set(code, {
         id: `c-${code}`,
         code,
-        senderName: ME,
+        senderName: draft.senderName || ME,
+        mine: true,
         recipientLabel: draft.recipientLabel,
         look: draft.look,
         sentAt: new Date().toISOString(),

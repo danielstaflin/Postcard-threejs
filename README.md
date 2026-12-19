@@ -14,7 +14,7 @@ npm install
 npx expo start          # then press i, a or w
 ```
 
-The app runs on mock data until Supabase is configured (`.env.example`).
+The app runs on sample data unless `EXPO_PUBLIC_CONVEX_URL` is set (see `.env.example`); EAS builds set it in `eas.json`. Deploy the backend with `npx convex deploy` (or `npx convex dev` while working on it).
 Native modules (WebView, haptics, SQLite) need a development build rather
 than Expo Go: `npx eas-cli@latest build --profile development`.
 
@@ -29,7 +29,7 @@ Checks: `npm run typecheck` and `npm run lint`.
 | `src/scene/` | The seal / send / open scene: a WebView on phones, an iframe on the web, and the message protocol between app and scene. |
 | `src/theme/` | Ochre & rust tokens, and the curated sets a sender can pick for their letter. |
 | `public/scene/` | The Three.js scene from the prototype. The web card serves it as a page; the app packs it into one file with `npm run scene:build` (run that after editing the scene). |
-| `supabase/` | Schema, access rules, the delivery job and its Edge Function. See `supabase/README.md`. |
+| `convex/` | The backend on Convex: cards, photos in file storage, the claim that locks a link to one phone, delivery scheduled at the arrival time, push through Expo, and the page a card link opens (`http.ts`). Each phone is identified by a random device key kept in secure storage until email sign-in exists. |
 
 ## Milestones
 
