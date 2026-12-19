@@ -23,7 +23,12 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO"
+      ]
     },
     "web": {
       "output": "server",
@@ -46,7 +51,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Postling uses your photos so you can put them on your cards."
+          "photosPermission": "Postling uses your photos so you can put them on your cards.",
+          "cameraPermission": "Postling uses the camera so you can photograph your handwriting for a card."
         }
       ],
       [
@@ -60,6 +66,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "danielstaflin",
+    "extra": {
+      "eas": {
+        "projectId": "f3235c42-d689-42d7-8c19-4425ec55e67c"
+      }
     }
   }
 }

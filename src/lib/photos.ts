@@ -52,3 +52,20 @@ export async function forScene(image: ImageRef): Promise<string> {
   const out = await shrink(uri, image.width, image.height, 1024, true);
   return `data:image/jpeg;base64,${out.base64}`;
 }
+
+/**
+ * A photo of handwriting on paper, from the camera or the library, as a data
+ * URI ready for lifting the ink. Returns null if the person backs out.
+ */
+export async function pickPaperPhoto(from: 'camera' | 'library'): Promise<string | null> {
+  if (from === 'camera') {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) throw new Error('Postling needs the camera to photograph your writing. You can allow it in Settings.');
+  }
+  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
+  const res = from === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+  if (res.canceled || !res.assets[0]) return null;
+  const a = res.assets[0];
+  const out = await shrink(a.uri, a.width, a.height, 1600, true);
+  return `data:image/jpeg;base64,${out.base64}`;
+}

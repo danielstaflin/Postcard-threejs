@@ -37,6 +37,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="write" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="handwriting" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="send" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="sent/[code]" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="c/[code]/index" />

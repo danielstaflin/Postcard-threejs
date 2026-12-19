@@ -103,6 +103,16 @@ export default function Write() {
                     style={[styles.input, styles.words]}
                     multiline
                   />
+                ) : b.kind === 'handwriting' ? (
+                  <View style={[styles.inkBox, { backgroundColor: papers[draft.look.paper].color }]}>
+                    <Image
+                      source={{ uri: b.image.uri }}
+                      tintColor={papers[draft.look.paper].dark ? inks[draft.look.ink].onNight : inks[draft.look.ink].color}
+                      style={{ width: '100%', aspectRatio: b.image.width / b.image.height }}
+                      contentFit="contain"
+                      accessibilityLabel="Your handwriting"
+                    />
+                  </View>
                 ) : b.kind === 'photoPair' ? (
                   <View style={styles.pair}>
                     <Image source={{ uri: b.left.uri }} style={styles.thumb} contentFit="cover" />
@@ -117,10 +127,11 @@ export default function Write() {
               </View>
             ))}
             <View style={styles.addRow}>
-              <Button label="Add words" tone="ghost" style={{ flex: 1 }} onPress={addWords} />
-              <Button label="Add photos" tone="ghost" style={{ flex: 1 }} onPress={addPhotos} />
+              <Button label="Words" tone="ghost" style={styles.add} onPress={addWords} accessibilityLabel="Add words" />
+              <Button label="Photos" tone="ghost" style={styles.add} onPress={addPhotos} accessibilityLabel="Add photos" />
             </View>
-            <Text style={styles.note}>Handwriting on paper comes next.</Text>
+            <Button label="Handwriting" tone="ghost" onPress={() => router.push('/handwriting')} accessibilityLabel="Add handwriting from paper" />
+            <Text style={styles.note}>Write on real paper and photograph it. Your writing goes on the card.</Text>
           </Section>
 
           <Section title="Make it yours">
@@ -229,5 +240,7 @@ const styles = StyleSheet.create({
   remove: { alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center', paddingHorizontal: 8 },
   removeText: { fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.rust },
   addRow: { flexDirection: 'row', gap: 10 },
+  add: { flex: 1, paddingHorizontal: 12 },
+  inkBox: { borderRadius: radius.sm, padding: 12, borderWidth: 1, borderColor: colors.line },
   note: { fontFamily: fonts.ui, fontSize: 15, color: colors.mute },
 });

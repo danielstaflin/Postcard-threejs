@@ -40,13 +40,22 @@ export function StoryScroll({ front, story, look, from, onPhoto }: Props) {
       {story.map((b, i) => {
         switch (b.kind) {
           case 'text':
-          case 'handwriting':
-            return b.kind === 'text' ? (
+            return (
               <Text key={i} style={[styles.words, { color: ink, fontFamily: font }]}>
                 {b.text}
               </Text>
-            ) : (
-              photo(b.image, `h${i}`)
+            );
+          case 'handwriting':
+            // The ink was lifted off the paper; it's drawn in the chosen ink colour.
+            return (
+              <Image
+                key={i}
+                source={{ uri: b.image.uri }}
+                tintColor={ink}
+                style={{ width: '100%', aspectRatio: b.image.width / b.image.height || 2 }}
+                contentFit="contain"
+                accessibilityLabel="Handwritten note"
+              />
             );
           case 'photo':
             return photo(b.image, `p${i}`);
