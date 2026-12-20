@@ -62,7 +62,14 @@
           "isAccessMediaLocationEnabled": false
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#C8922E"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

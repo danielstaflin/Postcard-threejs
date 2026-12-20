@@ -58,7 +58,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p convex",
     "scene:build": "node scripts/build-scene.mjs",
-    "convex:deploy": "convex deploy"
+    "convex:deploy": "convex deploy",
+    "e2e:convex": "node scripts/e2e-convex.mjs"
   },
   "private": true
 }
