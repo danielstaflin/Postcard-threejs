@@ -11,5 +11,3 @@ export const config = {
   linkBase: process.env.EXPO_PUBLIC_LINK_BASE ?? (convexUrl ? convexUrl.replace('.convex.cloud', '.convex.site') : 'https://postling.app'),
 } as const;
 
-/** Without a Convex deployment the app runs on sample data. */
-export const mockDataEnabled = !convexUrl;

@@ -4,12 +4,12 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
-import { mockDataEnabled } from '@/config';
+
 import { registerForPush } from '@/lib/push';
 import { shareCardLink } from '@/lib/shareLink';
 import { Route } from '@/components/Route';
 import { TopBar } from '@/components/TopBar';
-import { arrivalWords, clockTime, journeyProgress, service, timeLeftWords, type OpenCard, type SealedCard } from '@/data';
+import { arrivalWords, clockTime, journeyProgress, service, timeLeftWords, usingSamples, type OpenCard, type SealedCard } from '@/data';
 import { envelopes, seals } from '@/theme/letterLook';
 import { colors, fonts, radius } from '@/theme/tokens';
 
@@ -33,7 +33,7 @@ export default function CardLink() {
         const claim = await service.claim(code);
         setForSomeoneElse(claim === 'not-for-you');
         // Now there's a letter on its way to this phone, ask to say when it lands.
-        if (claim !== 'not-for-you' && claim !== 'not-found' && !mockDataEnabled) registerForPush();
+        if (claim !== 'not-for-you' && claim !== 'not-found' && !usingSamples()) registerForPush();
       }
       setSealed(s);
       setOpen(s ? await service.open(code) : null);

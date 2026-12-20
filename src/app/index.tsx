@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Logo } from '@/components/Logo';
-import { arrivalWords, service, type BoxEntry } from '@/data';
+import { arrivalWords, canSwitchSamples, service, setUsingSamples, usingSamples, type BoxEntry } from '@/data';
 import { useDraft } from '@/state/draft';
 import { envelopes } from '@/theme/letterLook';
 import { colors, fonts, radius } from '@/theme/tokens';
@@ -14,7 +14,14 @@ import { colors, fonts, radius } from '@/theme/tokens';
 /** Home: what's in the air, what has landed, and your keepsakes. */
 export default function Home() {
   const [box, setBox] = useState<BoxEntry[]>([]);
+  const [samples, setSamples] = useState(usingSamples);
   const { reset } = useDraft();
+  const flipSamples = () => {
+    setUsingSamples(!samples);
+    setSamples(!samples);
+    setBox([]);
+    service.box().then(setBox, () => {});
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -145,6 +152,14 @@ export default function Home() {
             <Button label="Test the dove scene" tone="ghost" />
           </Link>
         )}
+        {canSwitchSamples && (
+          <View style={styles.testBox}>
+            <Text style={styles.testText}>
+              {samples ? 'Test build: showing sample cards.' : 'Test build: real cards, sent for real.'}
+            </Text>
+            <Button label={samples ? 'Use real cards' : 'Show sample cards'} tone="ghost" onPress={flipSamples} />
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -179,6 +194,8 @@ function Row({ entry, detail, warn, onPress }: { entry: BoxEntry; detail: string
 }
 
 const styles = StyleSheet.create({
+  testBox: { gap: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.line },
+  testText: { fontFamily: fonts.ui, fontSize: 14, color: colors.mute, textAlign: 'center' },
   shelf: { flexDirection: 'row', backgroundColor: colors.bg2, borderRadius: radius.md, padding: 4, alignSelf: 'flex-start' },
   shelfTab: { minHeight: 40, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center' },
   shelfOn: { backgroundColor: colors.card },
