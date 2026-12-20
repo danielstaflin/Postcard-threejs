@@ -30,6 +30,7 @@ export default function Send() {
             code: '',
             senderName: draft.senderName,
             mine: true,
+            linkShared: false,
             recipientLabel: draft.recipientLabel,
             look: draft.look,
             sentAt: new Date().toISOString(),
@@ -58,7 +59,7 @@ export default function Send() {
         arrival: draft.arrival,
       });
       reset();
-      router.replace({ pathname: '/sent/[code]', params: { code: sent.code, link: sent.link } });
+      router.replace({ pathname: '/sent/[code]', params: { code: sent.code } });
     } catch {
       sending.current = false;
       Alert.alert('It didn’t send', 'Check your connection and try again. Your card is still here.', [

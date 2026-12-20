@@ -235,7 +235,7 @@ const ENV_Y=.006;
 const Z={hinge:.0005,card:.0045,cardT:.006,pocket:.0105,bot:.0135,off:.0145,seal:.028};
 let dust,tableTex,wax,waxTop,env,bird,stamp,card,crumbs=[];
 // the sender's choices for their letter (set by the app through postMessage)
-const LOOK={env:'#B5532F',ink:'#FBEFE6',seal:'#E0A526',wax:'#A9680C',mark:'initial'};
+const LOOK={env:'#B5532F',ink:'#FBEFE6',seal:'#E0A526',wax:'#A9680C',mark:'initial',markPath:'',pattern:'plain'};
 function shade(hex,f){const c=new T.Color(hex);c.r*=f;c.g*=f;c.b*=f;return'#'+c.getHexString()}
 const MARKS={star:'M12 2l2.6 6.9L22 9.6l-5.7 4.8 1.9 7.4L12 17.8 5.8 21.8l1.9-7.4L2 9.6l7.4-.7z',leaf:'M4 20C4 10 10 4 20 4c0 10-6 16-16 16z'};
 function drawMark(x,fill){// draws the seal mark centred on the origin, about 300px across
@@ -245,7 +245,7 @@ function drawMark(x,fill){// draws the seal mark centred on the origin, about 30
  x.save();x.scale(11,11);x.translate(-12,-12);
  if(m==='sun'){x.beginPath();x.arc(12,12,4.5,0,PI*2);x.fill();x.lineWidth=2.2;x.beginPath();for(let i=0;i<8;i++){const a=i*PI/4;x.moveTo(12+Math.cos(a)*7,12+Math.sin(a)*7);x.lineTo(12+Math.cos(a)*10,12+Math.sin(a)*10)}x.stroke()}
  else if(m==='wave'){x.lineWidth=2.6;x.beginPath();x.moveTo(2,9);x.quadraticCurveTo(7,4,12,9);x.quadraticCurveTo(17,14,22,9);x.moveTo(2,16);x.quadraticCurveTo(7,11,12,16);x.quadraticCurveTo(17,21,22,16);x.stroke()}
- else x.fill(new Path2D(MARKS[m]||MARKS.star));
+ else x.fill(new Path2D(LOOK.markPath||MARKS[m]||MARKS.star));
  x.restore()}
 
 function woodTex(){return canv(1024,1024,(x,w,h)=>{x.fillStyle='#B98A5E';x.fillRect(0,0,w,h);const r=rnd(11);
@@ -326,7 +326,16 @@ function addrTex(){return canv(1024,762,(x,w,h)=>{x.fillStyle=LOOK.env;x.fillRec
 
 function shapeGeo(s){return new T.ShapeGeometry(s,24)}
 function rect(w,h){const s=new T.Shape();s.moveTo(-w/2,-h/2);s.lineTo(w/2,-h/2);s.lineTo(w/2,h/2);s.lineTo(-w/2,h/2);s.closePath();return s}
-function envTexs(){const e=LOOK.env;return[paperTex(shade(e,.86),shade(e,.68),21),paperTex(shade(e,.93),shade(e,.68),22),paperTex(shade(e,.8),shade(e,.6),23)]}
+// the sender's print across the envelope paper, in the same colour as the address ink
+function drawPat(x,w,h,pat,col){if(!pat||pat==='plain')return;x.save();x.fillStyle=col;x.strokeStyle=col;const r=rnd(77);
+ if(pat==='pinstripe'){x.globalAlpha=.16;x.lineWidth=2;for(let i=13;i<w;i+=26){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}}
+ else if(pat==='dots'){x.globalAlpha=.22;for(let j=0;j<h+36;j+=36)for(let i=(j/36)%2?18:0;i<w+36;i+=36){x.beginPath();x.arc(i,j,4,0,PI*2);x.fill()}}
+ else if(pat==='grid'){x.globalAlpha=.13;x.lineWidth=1.5;for(let i=0;i<w;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}for(let j=0;j<h;j+=40){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke()}}
+ else if(pat==='speckle'){x.globalAlpha=.26;for(let i=0;i<900;i++){x.beginPath();x.arc(r()*w,r()*h,.8+r()*1.8,0,PI*2);x.fill()}}
+ else if(pat==='linen'){x.globalAlpha=.07;x.lineWidth=1;for(let i=0;i<w;i+=5){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}for(let j=0;j<h;j+=5){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke()}}
+ x.restore()}
+function envPaper(base,dark,seed){return canv(512,512,(x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);fibres(x,w,h,500,dark,seed);drawPat(x,w,h,LOOK.pattern,LOOK.ink);grain(x,w,h,16,seed)})}
+function envTexs(){const e=LOOK.env;return[envPaper(shade(e,.86),shade(e,.68),21),envPaper(shade(e,.93),shade(e,.68),22),envPaper(shade(e,.8),shade(e,.6),23)]}
 function buildEnvelope(){
  const [rustT,rustL,rustD]=envTexs();
  const pb=canv(512,512,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);fibres(x,w,h,1400,'#5a5a5a',44);fibres(x,w,h,900,'#a8a8a8',45);grain(x,w,h,30,46)},{rep:1,srgb:false});
@@ -794,7 +803,10 @@ async function cardOut(){phase='busy';hint(null);tip();snd('slide');buzz(8);
  const {pos,q}=cardPose();cardHolder=new T.Group();cardHolder.position.copy(pos);cardHolder.quaternion.copy(q);S1.add(cardHolder);
  $('vig').classList.add('dim');snd('paper',.6);
  // lift up, then swing round to face you with a slight overshoot
- await tween(.9,p=>{const e=E.io(p);card.position.lerpVectors(p0,pos,e);card.position.y+=Math.sin(e*PI)*.35;card.quaternion.copy(q0).slerp(q,E.back(p))},E.lin);
+ // keep every corner above the table while it turns, so no part dips through the wood
+ const floorY=p0.y+.004,cn=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>new T.Vector3(a*CW/2,b*CH/2,0)),cv=new T.Vector3();
+ await tween(.9,p=>{const e=E.io(p);card.position.lerpVectors(p0,pos,e);card.position.y+=Math.sin(e*PI)*.35;card.quaternion.copy(q0).slerp(q,E.back(p));
+  card.updateMatrixWorld();let lo=Infinity;for(const c of cn){cv.copy(c).applyMatrix4(card.matrixWorld);lo=Math.min(lo,cv.y)}if(lo<floorY)card.position.y+=floorY-lo},E.lin);
  cardHolder.attach(card);card.position.set(0,0,0);card.quaternion.identity();
  tween(.45,p=>card.scale.setScalar(lerp(.94,1,p)),E.back);
  phase='flip';flipA=0;snd('chime',.5);buzz(10);

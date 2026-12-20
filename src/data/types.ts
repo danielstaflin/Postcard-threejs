@@ -23,6 +23,8 @@ export type SealedCard = {
   arrivesAt: string; // ISO
   /** You sent this card. */
   mine: boolean;
+  /** Your card's link has been sent to them (always true for cards you received). */
+  linkShared: boolean;
 };
 
 export type OpenCard = SealedCard & {

@@ -28,7 +28,9 @@ export default function Home() {
 
   const inTheAir = box.filter((c) => !c.arrived);
   const landed = box.filter((c) => c.arrived && c.direction === 'received' && !c.opened);
-  const keepsakes = box.filter((c) => c.arrived && (c.opened || c.direction === 'sent'));
+  const [shelf, setShelf] = useState<'all' | 'received' | 'sent'>('all');
+  const allKeepsakes = box.filter((c) => c.arrived && (c.opened || c.direction === 'sent'));
+  const keepsakes = allKeepsakes.filter((c) => shelf === 'all' || c.direction === shelf);
 
   const go = (c: BoxEntry) => router.push({ pathname: '/c/[code]', params: { code: c.code } });
 
@@ -70,7 +72,15 @@ export default function Home() {
           {inTheAir.length === 0 ? (
             <Text style={styles.empty}>Nothing on its way right now.</Text>
           ) : (
-            inTheAir.map((c) => <Row key={c.id} entry={c} detail={`Lands ${arrivalWords(c.arrivesAt)}`} onPress={() => go(c)} />)
+            inTheAir.map((c) => (
+              <Row
+                key={c.id}
+                entry={c}
+                detail={c.linkShared ? `Lands ${arrivalWords(c.arrivesAt)}` : 'Link not sent yet. Tap to send it'}
+                warn={!c.linkShared}
+                onPress={() => go(c)}
+              />
+            ))
           )}
         </Section>
 
@@ -93,6 +103,20 @@ export default function Home() {
         </Section>
 
         <Section title="Keepsakes">
+          {allKeepsakes.length > 0 && (
+            <View style={styles.shelf} accessibilityRole="tablist">
+              {(['all', 'received', 'sent'] as const).map((k) => (
+                <Pressable
+                  key={k}
+                  onPress={() => setShelf(k)}
+                  style={[styles.shelfTab, shelf === k && styles.shelfOn]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: shelf === k }}>
+                  <Text style={[styles.shelfText, shelf === k && styles.shelfTextOn]}>{k === 'all' ? 'All' : k === 'received' ? 'Received' : 'Sent'}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
           {keepsakes.length === 0 ? (
             <Text style={styles.empty}>Cards you open and send are kept here.</Text>
           ) : (
@@ -137,7 +161,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Row({ entry, detail, onPress }: { entry: BoxEntry; detail: string; onPress: () => void }) {
+function Row({ entry, detail, warn, onPress }: { entry: BoxEntry; detail: string; warn?: boolean; onPress: () => void }) {
   const who = entry.direction === 'sent' ? `To ${entry.recipientLabel}` : `From ${entry.senderName}`;
   return (
     <Pressable onPress={onPress} style={styles.row} accessibilityRole="button">
@@ -146,7 +170,7 @@ function Row({ entry, detail, onPress }: { entry: BoxEntry; detail: string; onPr
         <Text style={styles.rowTitle} numberOfLines={1}>
           {who}
         </Text>
-        <Text style={styles.rowDetail} numberOfLines={1}>
+        <Text style={[styles.rowDetail, warn && { color: colors.rust, fontFamily: fonts.uiSemiBold }]} numberOfLines={1}>
           {detail}
         </Text>
       </View>
@@ -155,6 +179,11 @@ function Row({ entry, detail, onPress }: { entry: BoxEntry; detail: string; onPr
 }
 
 const styles = StyleSheet.create({
+  shelf: { flexDirection: 'row', backgroundColor: colors.bg2, borderRadius: radius.md, padding: 4, alignSelf: 'flex-start' },
+  shelfTab: { minHeight: 40, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center' },
+  shelfOn: { backgroundColor: colors.card },
+  shelfText: { fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.mute },
+  shelfTextOn: { color: colors.ink },
   linkRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   linkInput: {
     flex: 1,

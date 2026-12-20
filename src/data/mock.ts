@@ -20,6 +20,11 @@ const boots = img(require('@/assets/sample/boots.jpg'), 600, 587);
 
 const minutesFromNow = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 
+/** A landed letter with a full story, for the dev scene check. */
+export function sampleLetter(): OpenCard {
+  return { ...seed().get('m4j2a')!, arrivesAt: new Date().toISOString() };
+}
+
 /** Fake cards covering every moment: in the air both ways, landed but sealed, and a keepsake. */
 function seed() {
   const list: OpenCard[] = [
@@ -28,6 +33,7 @@ function seed() {
       code: 'k7q2m',
       senderName: ME,
       mine: true,
+      linkShared: true,
       recipientLabel: 'Grandma',
       look: defaultLook,
       sentAt: minutesFromNow(-300),
@@ -45,6 +51,7 @@ function seed() {
       code: 'm4j2a',
       senderName: 'Maja',
       mine: false,
+      linkShared: true,
       recipientLabel: 'Dad',
       look: { ...defaultLook, envelope: 'inkBlue', seal: 'brass', sealMark: 'star' },
       sentAt: minutesFromNow(-10),
@@ -63,6 +70,7 @@ function seed() {
       code: 'p3x8d',
       senderName: 'Maja',
       mine: false,
+      linkShared: true,
       recipientLabel: 'Dad',
       look: { ...defaultLook, envelope: 'olive', seal: 'brass', sealMark: 'leaf' },
       sentAt: minutesFromNow(-30 * 60),
@@ -82,6 +90,7 @@ function seed() {
       code: 'j0n4s',
       senderName: 'Jonas',
       mine: false,
+      linkShared: true,
       recipientLabel: 'Daniel',
       look: { ...defaultLook, envelope: 'tobacco', seal: 'ochre', sealMark: 'sun' },
       sentAt: minutesFromNow(-9 * 24 * 60),
@@ -95,7 +104,7 @@ function seed() {
   return new Map(list.map((c) => [c.code, c]));
 }
 
-const sealedOf = ({ code, senderName, recipientLabel, look, sentAt, arrivesAt, mine }: OpenCard): SealedCard => ({
+const sealedOf = ({ code, senderName, recipientLabel, look, sentAt, arrivesAt, mine, linkShared }: OpenCard): SealedCard => ({
   code,
   senderName,
   recipientLabel,
@@ -103,6 +112,7 @@ const sealedOf = ({ code, senderName, recipientLabel, look, sentAt, arrivesAt, m
   sentAt,
   arrivesAt,
   mine,
+  linkShared,
 });
 
 export function createMockService(): PostlingService {
@@ -132,6 +142,10 @@ export function createMockService(): PostlingService {
       const c = cards.get(code);
       if (c) c.heartedAt ??= new Date().toISOString();
     },
+    async markShared(code) {
+      const c = cards.get(code);
+      if (c) c.linkShared = true;
+    },
     async myName() {
       return ME;
     },
@@ -157,6 +171,7 @@ export function createMockService(): PostlingService {
         code,
         senderName: draft.senderName || ME,
         mine: true,
+        linkShared: false,
         recipientLabel: draft.recipientLabel,
         look: draft.look,
         sentAt: new Date().toISOString(),

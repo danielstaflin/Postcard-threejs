@@ -1,6 +1,6 @@
 import { arrivalWords } from '@/data/journey';
 import type { ImageRef, SealedCard, StoryBlock } from '@/data/types';
-import { envelopes, seals } from '@/theme/letterLook';
+import { envelopes, sealMarkPaths, seals } from '@/theme/letterLook';
 
 /**
  * Messages between the app and the 3D scene (public/scene/index.html).
@@ -18,7 +18,7 @@ export type SceneEvent =
 
 /** The card shape the scene's `applyCard` reads. */
 export type SceneCard = {
-  look: { env: string; ink: string; seal: string; wax: string; mark: string };
+  look: { env: string; ink: string; seal: string; wax: string; mark: string; markPath: string; pattern: string };
   sealTime: string;
   from: string;
   to: string;
@@ -44,7 +44,15 @@ export function toSceneCard(
   const firstText = story.find((b): b is Extract<StoryBlock, { kind: 'text' }> => b.kind === 'text')?.text;
   const at = new Date(card.arrivesAt);
   return {
-    look: { env: env.base, ink: env.onColor, seal: seal.wax, wax: seal.shade, mark: card.look.sealMark },
+    look: {
+      env: env.base,
+      ink: env.onColor,
+      seal: seal.wax,
+      wax: seal.shade,
+      mark: card.look.sealMark,
+      markPath: sealMarkPaths[card.look.sealMark] ?? '',
+      pattern: card.look.pattern ?? 'plain',
+    },
     sealTime: sealed ? at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : 'now',
     from: card.senderName,
     to: card.recipientLabel,

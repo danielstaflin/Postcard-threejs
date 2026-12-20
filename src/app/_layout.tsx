@@ -1,4 +1,7 @@
+import { Archivo_800ExtraBold } from '@expo-google-fonts/archivo/800ExtraBold';
 import { BagelFatOne_400Regular } from '@expo-google-fonts/bagel-fat-one/400Regular';
+import { Caveat_600SemiBold } from '@expo-google-fonts/caveat/600SemiBold';
+import { CourierPrime_400Regular } from '@expo-google-fonts/courier-prime/400Regular';
 import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
 import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
@@ -24,6 +27,10 @@ export default function RootLayout() {
     Figtree_600SemiBold,
     Figtree_700Bold,
     BagelFatOne_400Regular,
+    // Story type choices.
+    Caveat_600SemiBold,
+    CourierPrime_400Regular,
+    Archivo_800ExtraBold,
   });
 
   useEffect(() => {

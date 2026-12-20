@@ -23,8 +23,10 @@ async function byCode(ctx: QueryCtx, code: string) {
 
 /** What anyone with the link may see: never content. */
 function sealedView(c: Doc<'cards'>, me?: Id<'users'>) {
+  const mine = !!me && c.senderId === me;
   return {
-    mine: !!me && c.senderId === me,
+    mine,
+    linkShared: mine ? !!c.linkSharedAt : true,
     code: c.code,
     senderName: c.senderName,
     recipientLabel: c.recipientLabel,
@@ -183,6 +185,17 @@ export const box = query({
       })),
     );
     return entries.sort((a, b) => b.sentAt - a.sentAt);
+  },
+});
+
+/** The sender sent the link through some chat. */
+export const markShared = mutation({
+  args: { key: v.string(), code: v.string() },
+  handler: async (ctx, { key, code }) => {
+    const c = await byCode(ctx, code);
+    const me = await findMe(ctx, key);
+    if (!c || !me || c.senderId !== me._id) return;
+    if (!c.linkSharedAt) await ctx.db.patch('cards', c._id, { linkSharedAt: Date.now() });
   },
 });
 

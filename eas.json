@@ -8,7 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_CONVEX_URL": "https://limitless-canary-778.convex.cloud"
+        "EXPO_PUBLIC_CONVEX_URL": "https://limitless-canary-778.eu-west-1.convex.cloud"
       }
     },
     "preview": {
@@ -17,13 +17,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_CONVEX_URL": "https://limitless-canary-778.convex.cloud"
+        "EXPO_PUBLIC_CONVEX_URL": "https://limitless-canary-778.eu-west-1.convex.cloud"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_CONVEX_URL": "https://limitless-canary-778.convex.cloud"
+        "EXPO_PUBLIC_CONVEX_URL": "https://limitless-canary-778.eu-west-1.convex.cloud"
       }
     }
   },

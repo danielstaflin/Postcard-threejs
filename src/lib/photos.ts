@@ -16,8 +16,12 @@ async function shrink(uri: string, width: number, height: number, maxSide = MAX_
   return ref.saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64 });
 }
 
-/** Lets the person pick photos and returns them already shrunk for sending. */
-export async function pickPhotos(opts: { multiple?: boolean } = {}): Promise<ImageRef[]> {
+/**
+ * Lets the person pick photos and returns them already shrunk for sending.
+ * Shrinking takes a moment, so `onPicked` says how many are coming as soon
+ * as the picker closes, for placeholders.
+ */
+export async function pickPhotos(opts: { multiple?: boolean; onPicked?: (count: number) => void } = {}): Promise<ImageRef[]> {
   const res = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsMultipleSelection: !!opts.multiple,
@@ -25,6 +29,7 @@ export async function pickPhotos(opts: { multiple?: boolean } = {}): Promise<Ima
     quality: 1,
   });
   if (res.canceled) return [];
+  opts.onPicked?.(res.assets.length);
   return Promise.all(
     res.assets.map(async (a) => {
       const out = await shrink(a.uri, a.width, a.height);

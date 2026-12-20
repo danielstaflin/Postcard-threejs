@@ -3,11 +3,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ImageRef, StoryBlock } from '@/data/types';
 import { inks, papers, storyTypes, type LetterLook } from '@/theme/letterLook';
+import { PaperLines } from './PaperLines';
 import { colors, radius } from '@/theme/tokens';
 
-/** Fonts for story types that are bundled today; the rest fall back to the serif. */
-const loadedStoryFont = (k: LetterLook['storyType']) =>
-  k === 'serif' || k === 'clean' ? storyTypes[k].font : storyTypes.serif.font;
 
 type Props = {
   front: ImageRef;
@@ -21,7 +19,8 @@ type Props = {
 export function StoryScroll({ front, story, look, from, onPhoto }: Props) {
   const paper = papers[look.paper];
   const ink = paper.dark ? inks[look.ink].onNight : inks[look.ink].color;
-  const font = loadedStoryFont(look.storyType);
+  const type = storyTypes[look.storyType] ?? storyTypes.serif;
+  const font = type.font;
 
   const photo = (image: ImageRef, key: string, style?: object) => (
     <Pressable
@@ -36,12 +35,13 @@ export function StoryScroll({ front, story, look, from, onPhoto }: Props) {
 
   return (
     <View style={[styles.paper, { backgroundColor: paper.color }]}>
+      <PaperLines paper={look.paper} ink={ink} />
       {photo(front, 'front')}
       {story.map((b, i) => {
         switch (b.kind) {
           case 'text':
             return (
-              <Text key={i} style={[styles.words, { color: ink, fontFamily: font }]}>
+              <Text key={i} style={[styles.words, { color: ink, fontFamily: font, fontSize: type.size, lineHeight: Math.round(type.size * 1.4) }]}>
                 {b.text}
               </Text>
             );

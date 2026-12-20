@@ -2,17 +2,18 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { CardBackEditor } from '@/components/CardBackEditor';
 import { EnvelopePreview } from '@/components/EnvelopePreview';
+import { LookSwatch } from '@/components/LookSwatch';
 import { TopBar } from '@/components/TopBar';
 import { arrivalWords, nextMorning, service, type ArrivalChoice, type StoryBlock } from '@/data';
 import { pickPhotos } from '@/lib/photos';
 import { useDraft } from '@/state/draft';
-import { envelopes, inks, papers, sealMarks, seals, type LetterLook } from '@/theme/letterLook';
+import { envelopePatterns, envelopes, inks, papers, sealMarks, seals, storyTypes, type LetterLook } from '@/theme/letterLook';
 import { colors, fonts, radius } from '@/theme/tokens';
 
 const arrivalOptions: { key: string; label: string; choice: () => ArrivalChoice }[] = [
@@ -32,6 +33,7 @@ const steps: { key: Step; label: string }[] = [
 /** What you can dress, in the order of the tabs. Paper, ink and words dress the letter; the rest the envelope. */
 const parts = [
   { key: 'envelope', label: 'Envelope', focus: 'envelope' },
+  { key: 'pattern', label: 'Pattern', focus: 'envelope' },
   { key: 'seal', label: 'Wax', focus: 'envelope' },
   { key: 'sealMark', label: 'Seal mark', focus: 'envelope' },
   { key: 'paper', label: 'Paper', focus: 'letter' },
@@ -40,25 +42,18 @@ const parts = [
 ] as const;
 type Part = (typeof parts)[number]['key'];
 
-type Choice = { key: string; label: string; color?: string; textColor?: string };
+type Choice = { key: string; label: string };
 const choicesFor = (part: Part): Choice[] => {
-  switch (part) {
-    case 'envelope':
-      return Object.entries(envelopes).map(([k, e]) => ({ key: k, label: e.label, color: e.base, textColor: e.onColor }));
-    case 'seal':
-      return Object.entries(seals).map(([k, s]) => ({ key: k, label: s.label, color: s.wax, textColor: s.mark }));
-    case 'sealMark':
-      return Object.entries(sealMarks).map(([k, label]) => ({ key: k, label }));
-    case 'paper':
-      return Object.entries(papers).map(([k, p]) => ({ key: k, label: p.label, color: p.color, textColor: p.dark ? colors.bg : colors.ink }));
-    case 'ink':
-      return Object.entries(inks).map(([k, i]) => ({ key: k, label: i.label, color: i.color, textColor: colors.bg }));
-    case 'storyType':
-      return [
-        { key: 'serif', label: 'Serif' },
-        { key: 'clean', label: 'Clean' },
-      ];
-  }
+  const set: Record<string, string | { label: string }> = {
+    envelope: envelopes,
+    pattern: envelopePatterns,
+    seal: seals,
+    sealMark: sealMarks,
+    paper: papers,
+    ink: inks,
+    storyType: storyTypes,
+  }[part] as never;
+  return Object.entries(set).map(([key, v]) => ({ key, label: typeof v === 'string' ? v : v.label }));
 };
 
 /** Write a card in three steps: the card itself, dressing the letter, and when it lands. */
@@ -68,6 +63,9 @@ export default function Write() {
   const [side, setSide] = useState<'front' | 'back'>('front');
   const [part, setPart] = useState<Part>('envelope');
   const [arrivalKey, setArrivalKey] = useState('morning');
+  // Photos picked but still being prepared, shown as placeholders right where they'll go.
+  const [pending, setPending] = useState<{ at: number; count: number } | null>(null);
+  const [frontLoading, setFrontLoading] = useState(false);
 
   // Sign with the name used last time.
   useEffect(() => {
@@ -76,20 +74,26 @@ export default function Write() {
   }, []);
 
   const pickFront = async () => {
-    const [p] = await pickPhotos();
-    if (p) update({ front: p });
+    try {
+      const [p] = await pickPhotos({ onPicked: () => setFrontLoading(true) });
+      if (p) update({ front: p });
+    } finally {
+      setFrontLoading(false);
+    }
   };
 
   const addPhotos = async (at: number) => {
-    const ps = await pickPhotos({ multiple: true });
-    if (!ps.length) return;
-    // Two photos sit side by side; an odd one out gets the full width.
-    const blocks: StoryBlock[] = [];
-    for (let i = 0; i < ps.length; i += 2) {
-      const [a, b] = [ps[i], ps[i + 1]];
-      blocks.push(b ? { kind: 'photoPair', left: a, right: b } : { kind: 'photo', image: a });
+    try {
+      const ps = await pickPhotos({ multiple: true, onPicked: (count) => setPending({ at, count }) });
+      if (!ps.length) return;
+      // Each photo starts full width; the person pairs them up on the card if they like.
+      const blocks: StoryBlock[] = ps.map((image) => ({ kind: 'photo', image }));
+      update((d) => ({ story: [...d.story.slice(0, at), ...blocks, ...d.story.slice(at)] }));
+    } catch {
+      Alert.alert('Couldn’t add those photos', 'Please try again.');
+    } finally {
+      setPending(null);
     }
-    update((d) => ({ story: [...d.story.slice(0, at), ...blocks, ...d.story.slice(at)] }));
   };
 
   const setLook = (k: keyof LetterLook, v: string) => {
@@ -183,7 +187,9 @@ export default function Write() {
               {side === 'front' ? (
                 <>
                   <Pressable onPress={pickFront} style={[styles.front, !draft.front && styles.frontEmpty]} accessibilityRole="button" accessibilityLabel={draft.front ? 'Change the front photo' : 'Choose the front photo'}>
-                    {draft.front ? (
+                    {frontLoading ? (
+                      <ActivityIndicator color={colors.rust} size="large" accessibilityLabel="Getting the photo ready" />
+                    ) : draft.front ? (
                       <>
                         <Image source={{ uri: draft.front.uri }} style={styles.frontImg} contentFit="cover" />
                         <View style={styles.change}>
@@ -204,6 +210,7 @@ export default function Write() {
               ) : (
                 <CardBackEditor
                   story={draft.story}
+                  pending={pending}
                   look={draft.look}
                   senderName={draft.senderName}
                   onChange={(story) => update({ story })}
@@ -234,7 +241,7 @@ export default function Write() {
               </ScrollView>
               <View style={styles.choices} accessibilityRole="radiogroup">
                 {choicesFor(part).map((c) => {
-                  const on = draft.look[part] === c.key;
+                  const on = (draft.look[part] ?? 'plain') === c.key;
                   return (
                     <Pressable
                       key={c.key}
@@ -243,18 +250,12 @@ export default function Write() {
                       accessibilityRole="radio"
                       accessibilityState={{ selected: on }}
                       accessibilityLabel={c.label}>
-                      <View style={[styles.dot, c.color ? { backgroundColor: c.color } : styles.dotWord, on && styles.dotOn]}>
-                        {!c.color && (
-                          <Text style={styles.dotWordText} numberOfLines={1}>
-                            {c.label}
-                          </Text>
-                        )}
+                      <View style={[styles.dot, on && styles.dotOn]}>
+                        <LookSwatch part={part} value={c.key} look={draft.look} initial={(draft.senderName.trim()[0] ?? 'D').toUpperCase()} />
                       </View>
-                      {c.color && (
-                        <Text style={[styles.choiceLabel, on && styles.choiceLabelOn]} numberOfLines={1}>
-                          {c.label}
-                        </Text>
-                      )}
+                      <Text style={[styles.choiceLabel, on && styles.choiceLabelOn]} numberOfLines={1}>
+                        {c.label}
+                      </Text>
                     </Pressable>
                   );
                 })}
@@ -360,10 +361,8 @@ const styles = StyleSheet.create({
   partTextOn: { color: colors.bg },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, justifyContent: 'center', paddingTop: 6 },
   choice: { alignItems: 'center', gap: 6, width: 76 },
-  dot: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderColor: 'rgba(42,38,35,.12)', alignItems: 'center', justifyContent: 'center' },
-  dotWord: { width: 76, height: 52, borderRadius: radius.md, backgroundColor: colors.card },
-  dotOn: { borderWidth: 3, borderColor: colors.ink, transform: [{ scale: 1.08 }] },
-  dotWordText: { fontFamily: fonts.uiSemiBold, fontSize: 14, color: colors.ink },
+  dot: { width: 72, height: 72, borderRadius: radius.md, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  dotOn: { borderColor: colors.ink, transform: [{ scale: 1.05 }] },
   choiceLabel: { fontFamily: fonts.uiMedium, fontSize: 13, color: colors.mute },
   choiceLabelOn: { color: colors.ink, fontFamily: fonts.uiSemiBold },
 

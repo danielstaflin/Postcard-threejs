@@ -15,6 +15,7 @@ export const vBlock = v.union(
 /** The sender's choices from the Ochre & rust sets (keys of src/theme/letterLook.ts). */
 export const vLook = v.object({
   envelope: v.string(),
+  pattern: v.optional(v.string()),
   sealMark: v.string(),
   seal: v.string(),
   paper: v.string(),
@@ -50,6 +51,8 @@ export default defineSchema({
     arrived: v.boolean(),
     /** The scheduled delivery, so it can be moved (test "land now"). */
     deliveryJob: v.optional(v.id('_scheduled_functions')),
+    /** The sender passed the link on (share sheet completed). Until then nobody knows it's coming. */
+    linkSharedAt: v.optional(v.number()),
     openedAt: v.optional(v.number()),
     heartedAt: v.optional(v.number()),
   })

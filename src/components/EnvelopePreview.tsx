@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Pattern, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
-import { envelopes, inks, papers, seals, storyTypes, type LetterLook } from '@/theme/letterLook';
+import { envelopes, inks, papers, sealMarkPaths, seals, storyTypes, type LetterLook } from '@/theme/letterLook';
 import { fonts } from '@/theme/tokens';
 
 type Props = {
@@ -41,7 +41,10 @@ export function EnvelopePreview({ look, senderName, recipientLabel, focus }: Pro
   const seal = seals[look.seal];
   const paper = papers[look.paper];
   const ink = paper.dark ? inks[look.ink].onNight : inks[look.ink].color;
-  const storyFont = look.storyType === 'clean' ? storyTypes.clean.font : storyTypes.serif.font;
+  const type = storyTypes[look.storyType] ?? storyTypes.serif;
+  const storyFont = type.font;
+  const lines = (paper as { lines?: string }).lines;
+  const pattern = look.pattern ?? 'plain';
   const rotate = tilt.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-2.5deg'] });
   // The letter slides up out of the envelope when it's the letter being dressed.
   const letterY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -62] });
@@ -53,7 +56,17 @@ export function EnvelopePreview({ look, senderName, recipientLabel, focus }: Pro
       <Animated.View style={[styles.layer, styles.letter, { transform: [{ translateY: letterY }, { scale: pop }] }]}>
         <Svg width="78%" height="100%" viewBox="0 0 250 170">
           <Rect x="1" y="1" width="248" height="168" rx="8" fill={paper.color} stroke="rgba(42,38,35,.12)" />
-          <SvgText x="20" y="42" fontSize="17" fontFamily={storyFont} fill={ink}>
+          {lines &&
+            Array.from({ length: 12 }, (_, k) => 14 + k * 14).map((y) =>
+              lines === 'dots' ? (
+                Array.from({ length: 17 }, (_, c) => <Circle key={`${y}-${c}`} cx={10 + c * 14} cy={y} r={0.9} fill={ink} opacity={0.25} />)
+              ) : (
+                <Line key={y} x1={1} x2={249} y1={y} y2={y} stroke={ink} strokeWidth={0.6} opacity={0.14} />
+              ),
+            )}
+          {lines === 'grid' &&
+            Array.from({ length: 17 }, (_, c) => 14 + c * 14).map((x) => <Line key={`v${x}`} x1={x} x2={x} y1={1} y2={169} stroke={ink} strokeWidth={0.6} opacity={0.1} />)}
+          <SvgText x="20" y="42" fontSize={Math.round(17 * (type.size / 22))} fontFamily={storyFont} fill={ink}>
             {`Dear ${recipientLabel.trim() || 'Grandma'},`}
           </SvgText>
           {[70, 94, 118].map((y, i) => (
@@ -71,6 +84,10 @@ export function EnvelopePreview({ look, senderName, recipientLabel, focus }: Pro
               <Stop offset="0" stopColor={env.light} />
               <Stop offset="1" stopColor={env.base} />
             </LinearGradient>
+            <ClipPath id="envClip">
+              <Rect x="2" y="2" width="296" height="196" rx="10" />
+            </ClipPath>
+            <EnvelopePattern id="envPat" pattern={pattern} color={env.onColor} />
             <LinearGradient id="wax" x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0" stopColor={seal.wax} />
               <Stop offset="1" stopColor={seal.shade} />
@@ -82,6 +99,7 @@ export function EnvelopePreview({ look, senderName, recipientLabel, focus }: Pro
           <Path d="M298 12 L168 112 L298 196 Z" fill={env.dark} opacity={0.22} />
           <Path d="M8 198 L150 96 L292 198 Z" fill={env.light} opacity={0.55} />
           <Path d="M2 6 Q2 2 8 2 L292 2 Q298 2 298 6 L158 118 Q150 124 142 118 Z" fill={env.base} />
+          {pattern !== 'plain' && <Rect x="2" y="2" width="296" height="196" rx="10" fill="url(#envPat)" clipPath="url(#envClip)" />}
           <Path d="M4 6 L150 120 L296 6" fill="none" stroke={env.dark} strokeOpacity={0.35} strokeWidth="1.5" />
           {/* the wax seal where the flap meets */}
           <G>
@@ -99,9 +117,63 @@ export function EnvelopePreview({ look, senderName, recipientLabel, focus }: Pro
   );
 }
 
+/** The envelope print as an SVG pattern in the envelope's own ink colour. */
+export function EnvelopePattern({ id, pattern, color }: { id: string; pattern: NonNullable<LetterLook['pattern']>; color: string }) {
+  switch (pattern) {
+    case 'pinstripe':
+      return (
+        <Pattern id={id} width="10" height="10" patternUnits="userSpaceOnUse">
+          <Line x1="5" y1="0" x2="5" y2="10" stroke={color} strokeWidth="1" opacity={0.16} />
+        </Pattern>
+      );
+    case 'dots':
+      return (
+        <Pattern id={id} width="14" height="14" patternUnits="userSpaceOnUse">
+          <Circle cx="3.5" cy="3.5" r="1.6" fill={color} opacity={0.22} />
+          <Circle cx="10.5" cy="10.5" r="1.6" fill={color} opacity={0.22} />
+        </Pattern>
+      );
+    case 'grid':
+      return (
+        <Pattern id={id} width="16" height="16" patternUnits="userSpaceOnUse">
+          <Path d="M0 0.5 H16 M0.5 0 V16" stroke={color} strokeWidth="1" opacity={0.15} />
+        </Pattern>
+      );
+    case 'speckle':
+      return (
+        <Pattern id={id} width="40" height="40" patternUnits="userSpaceOnUse">
+          {[
+            [4, 6, 1.1], [17, 3, 0.8], [31, 9, 1.3], [9, 19, 0.9], [24, 22, 1.2], [36, 27, 0.8], [6, 33, 1.3], [19, 36, 0.9], [29, 34, 1],
+          ].map(([x, y, r], k) => (
+            <Circle key={k} cx={x} cy={y} r={r} fill={color} opacity={0.3} />
+          ))}
+        </Pattern>
+      );
+    case 'linen':
+      return (
+        <Pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
+          <Path d="M0 1.5 H6 M1.5 0 V6" stroke={color} strokeWidth="0.7" opacity={0.12} />
+        </Pattern>
+      );
+    default:
+      return null;
+  }
+}
+
 /** The mark pressed into the wax, centred on (150, 115). */
-function SealMark({ mark, color, initial }: { mark: LetterLook['sealMark']; color: string; initial: string }) {
+export function SealMark({ mark, color, initial, cx = 150, cy = 115, size = 1 }: { mark: LetterLook['sealMark']; color: string; initial: string; cx?: number; cy?: number; size?: number }) {
   const o = 0.78;
+  if (cx !== 150 || cy !== 115 || size !== 1) {
+    return (
+      <G transform={`translate(${cx - 150 * size} ${cy - 115 * size}) scale(${size})`}>
+        <SealMark mark={mark} color={color} initial={initial} />
+      </G>
+    );
+  }
+  const path = sealMarkPaths[mark];
+  if (path) {
+    return <Path d={path} fill={color} opacity={o} transform="translate(137 102) scale(1.08)" />;
+  }
   switch (mark) {
     case 'initial':
       return (
@@ -133,21 +205,6 @@ function SealMark({ mark, color, initial }: { mark: LetterLook['sealMark']; colo
           })}
         </G>
       );
-    case 'leaf':
-      return (
-        <G opacity={o}>
-          <Path d="M141 124 C141 110 150 103 161 104 C161 116 154 124 141 124 Z" fill={color} />
-          <Path d="M139 127 L153 112" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
-        </G>
-      );
-    case 'star':
-      return (
-        <Path
-          d="M150 102 L153.5 110.5 L162.5 111 L155.5 117 L158 126 L150 121 L142 126 L144.5 117 L137.5 111 L146.5 110.5 Z"
-          fill={color}
-          opacity={o}
-        />
-      );
     case 'wave':
       return (
         <Path
@@ -159,6 +216,8 @@ function SealMark({ mark, color, initial }: { mark: LetterLook['sealMark']; colo
           opacity={o}
         />
       );
+    default:
+      return null;
   }
 }
 

@@ -15,6 +15,8 @@ export interface PostlingService {
   /** The recipient broke the seal: from now on it's a keepsake. */
   markOpened(code: string): Promise<void>;
   heart(code: string): Promise<void>;
+  /** The sender passed the link on. */
+  markShared(code: string): Promise<void>;
   box(): Promise<BoxEntry[]>;
   send(draft: CardDraft): Promise<SentCard>;
   /** Whether the signed-in person sent this card. */

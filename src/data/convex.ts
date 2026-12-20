@@ -8,17 +8,18 @@ import type { Id } from '../../convex/_generated/dataModel';
 import { resolveArrival } from './journey';
 import type { PostlingService } from './service';
 import type { BoxEntry, ImageRef, OpenCard, SealedCard, StoryBlock } from './types';
-import type { LetterLook } from '@/theme/letterLook';
+import { resolveLook, type LetterLook } from '@/theme/letterLook';
 
 type Sealed = {
   code: string;
   senderName: string;
   recipientLabel: string;
-  look: Record<keyof LetterLook, string>;
+  look: Partial<Record<keyof LetterLook, string>>;
   sentAt: number;
   arrivesAt: number;
   arrived: boolean;
   mine: boolean;
+  linkShared: boolean;
 };
 
 /** Server times are milliseconds; the app passes ISO strings around. */
@@ -26,12 +27,12 @@ const toSealed = (s: Sealed): SealedCard => ({
   code: s.code,
   senderName: s.senderName,
   recipientLabel: s.recipientLabel,
-  // The server keeps the keys as strings; they were chosen from these sets.
-  look: s.look as LetterLook,
+  look: resolveLook(s.look),
   sentAt: new Date(s.sentAt).toISOString(),
   // A card the server has delivered counts as landed even if this phone's clock is behind.
   arrivesAt: new Date(s.arrived ? Math.min(s.arrivesAt, Date.now()) : s.arrivesAt).toISOString(),
   mine: s.mine,
+  linkShared: s.linkShared,
 });
 
 const iso = (ms: number | null) => (ms == null ? null : new Date(ms).toISOString());
@@ -80,6 +81,9 @@ export function createConvexService(url: string): PostlingService {
     },
     async markOpened(code) {
       await client.mutation(api.cards.markOpened, { key: await deviceKey(), code });
+    },
+    async markShared(code) {
+      await client.mutation(api.cards.markShared, { key: await deviceKey(), code });
     },
     async heart(code) {
       await client.mutation(api.cards.heart, { key: await deviceKey(), code });

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { mockDataEnabled } from '@/config';
 import { registerForPush } from '@/lib/push';
+import { shareCardLink } from '@/lib/shareLink';
 import { Route } from '@/components/Route';
 import { TopBar } from '@/components/TopBar';
 import { arrivalWords, clockTime, journeyProgress, service, timeLeftWords, type OpenCard, type SealedCard } from '@/data';
@@ -126,6 +127,18 @@ export default function CardLink() {
           It lands {arrivalWords(sealed.arrivesAt, now)}, in {timeLeftWords(sealed.arrivesAt, now)}.
           {mine ? '' : ' It stays sealed until then.'}
         </Text>
+        {mine && (
+          <Button
+            label={sealed.linkShared ? 'Send the link again' : 'Send them the link'}
+            tone={sealed.linkShared ? 'ghost' : 'rust'}
+            onPress={async () => {
+              if (await shareCardLink(sealed)) load();
+            }}
+          />
+        )}
+        {mine && !sealed.linkShared && (
+          <Text style={[styles.body, { color: colors.rust }]}>{sealed.recipientLabel} won’t know it’s coming until you send the link.</Text>
+        )}
         {__DEV__ && service.landNow && (
           <Button
             label="Test: let it land now"

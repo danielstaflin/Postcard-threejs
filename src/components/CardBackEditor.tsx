@@ -1,16 +1,19 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import type { ImageRef, StoryBlock } from '@/data/types';
 import { inks, papers, storyTypes, type LetterLook } from '@/theme/letterLook';
+import { PaperLines } from './PaperLines';
 import { colors, fonts, radius } from '@/theme/tokens';
 
 export type AddKind = 'words' | 'photos' | 'handwriting';
 
 type Props = {
   story: StoryBlock[];
+  /** Photos picked but still being prepared: placeholders at this spot. */
+  pending?: { at: number; count: number } | null;
   look: LetterLook;
   senderName: string;
   onChange: (story: StoryBlock[]) => void;
@@ -23,12 +26,39 @@ type Props = {
  * photos straight, and a small "+" between pieces to add more right there.
  * What you see here is what they'll scroll through.
  */
-export function CardBackEditor({ story, look, senderName, onChange, onAdd }: Props) {
+export function CardBackEditor({ story, pending, look, senderName, onChange, onAdd }: Props) {
   const paper = papers[look.paper];
   const ink = paper.dark ? inks[look.ink].onNight : inks[look.ink].color;
-  const type = look.storyType === 'clean' ? storyTypes.clean : storyTypes.serif;
+  const type = storyTypes[look.storyType] ?? storyTypes.serif;
   const [open, setOpen] = useState<number | null>(story.length === 0 ? 0 : null);
   const [focusAt, setFocusAt] = useState<number | null>(null);
+  // The piece being arranged: tap a photo to move it, pair it or remove it.
+  const [selected, setSelected] = useState<number | null>(null);
+
+  const move = (i: number, by: -1 | 1) => {
+    const j = i + by;
+    if (j < 0 || j >= story.length) return;
+    const next = [...story];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+    setSelected(j);
+  };
+  // Two full-width photos in a row become a side-by-side pair, and back.
+  const pairWithNext = (i: number) => {
+    const a = story[i], b = story[i + 1];
+    if (a?.kind !== 'photo' || b?.kind !== 'photo') return;
+    onChange([...story.slice(0, i), { kind: 'photoPair', left: a.image, right: b.image }, ...story.slice(i + 2)]);
+  };
+  const split = (i: number) => {
+    const p = story[i];
+    if (p?.kind !== 'photoPair') return;
+    onChange([...story.slice(0, i), { kind: 'photo', image: p.left }, { kind: 'photo', image: p.right }, ...story.slice(i + 1)]);
+  };
+  const swapPair = (i: number) => {
+    const p = story[i];
+    if (p?.kind !== 'photoPair') return;
+    onChange(story.map((b, j) => (j === i ? { ...p, left: p.right, right: p.left } : b)));
+  };
 
   const add = (kind: AddKind, at: number) => {
     setOpen(null);
@@ -37,30 +67,54 @@ export function CardBackEditor({ story, look, senderName, onChange, onAdd }: Pro
       setFocusAt(at);
     } else onAdd(kind, at);
   };
-  const remove = (i: number) => onChange(story.filter((_, j) => j !== i));
+  const remove = (i: number) => {
+    setSelected(null);
+    onChange(story.filter((_, j) => j !== i));
+  };
   const setText = (i: number, text: string) => onChange(story.map((b, j) => (j === i && b.kind === 'text' ? { ...b, text } : b)));
 
   const img = (image: ImageRef, style?: object) => (
     <Image source={{ uri: image.uri }} style={[styles.photo, { aspectRatio: image.width / image.height || 4 / 3 }, style]} contentFit="cover" />
   );
 
+  const placeholders = (at: number) =>
+    pending && pending.at === at ? (
+      <View style={styles.pending} accessibilityLabel={`Getting ${pending.count} photos ready`}>
+        {Array.from({ length: Math.min(pending.count, 3) }, (_, k) => (
+          <View key={k} style={styles.pendingBox}>
+            <ActivityIndicator color={ink} />
+          </View>
+        ))}
+        <Text style={[styles.pendingText, { color: ink }]}>
+          Getting {pending.count === 1 ? 'your photo' : `${pending.count} photos`} ready…
+        </Text>
+      </View>
+    ) : null;
+
   const inserter = (at: number) => (
-    <Inserter key={`add${at}`} open={open === at} onToggle={() => setOpen(open === at ? null : at)} onPick={(k) => add(k, at)} ink={ink} empty={story.length === 0} />
+    <Inserter key={`add${at}`} open={open === at} onToggle={() => setOpen(open === at ? null : at)} onPick={(k) => add(k, at)} ink={ink} empty={story.length === 0 && !pending} />
   );
 
   return (
     <View style={[styles.paper, { backgroundColor: paper.color }]}>
+      <PaperLines paper={look.paper} ink={ink} />
+      {placeholders(0)}
       {inserter(0)}
       {story.map((b, i) => (
         <View key={i}>
-          <View style={styles.block}>
+          <Pressable
+            style={[styles.block, selected === i && styles.blockOn]}
+            onPress={() => b.kind !== 'text' && setSelected(selected === i ? null : i)}
+            disabled={b.kind === 'text'}
+            accessibilityRole={b.kind === 'text' ? undefined : 'button'}
+            accessibilityLabel={b.kind === 'text' ? undefined : 'Arrange this'}>
             {b.kind === 'text' ? (
               <TextInput
                 value={b.text}
                 onChangeText={(t) => setText(i, t)}
                 placeholder="Write something…"
                 placeholderTextColor={ink + '66'}
-                style={[styles.words, { color: ink, fontFamily: type.font }]}
+                style={[styles.words, { color: ink, fontFamily: type.font, fontSize: type.size, lineHeight: Math.round(type.size * 1.4) }]}
                 multiline
                 autoFocus={focusAt === i}
                 onFocus={() => setFocusAt(null)}
@@ -82,12 +136,30 @@ export function CardBackEditor({ story, look, senderName, onChange, onAdd }: Pro
             ) : (
               img(b.image)
             )}
-            <Pressable onPress={() => remove(i)} style={styles.remove} accessibilityRole="button" accessibilityLabel="Remove this from the card" hitSlop={8}>
-              <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={colors.bg} strokeWidth={3} strokeLinecap="round">
-                <Path d="M6 6l12 12M18 6L6 18" />
-              </Svg>
-            </Pressable>
-          </View>
+            {b.kind === 'text' && (
+              <Pressable onPress={() => remove(i)} style={styles.remove} accessibilityRole="button" accessibilityLabel="Remove these words" hitSlop={8}>
+                <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={colors.bg} strokeWidth={3} strokeLinecap="round">
+                  <Path d="M6 6l12 12M18 6L6 18" />
+                </Svg>
+              </Pressable>
+            )}
+          </Pressable>
+          {selected === i && (
+            <View style={styles.tools}>
+              <Tool label="Up" onPress={() => move(i, -1)} disabled={i === 0} />
+              <Tool label="Down" onPress={() => move(i, 1)} disabled={i === story.length - 1} />
+              {b.kind === 'photoPair' ? (
+                <>
+                  <Tool label="Swap" onPress={() => swapPair(i)} />
+                  <Tool label="Full width" onPress={() => split(i)} />
+                </>
+              ) : b.kind === 'photo' && story[i + 1]?.kind === 'photo' ? (
+                <Tool label="Pair with next" onPress={() => pairWithNext(i)} />
+              ) : null}
+              <Tool label="Remove" onPress={() => remove(i)} danger />
+            </View>
+          )}
+          {placeholders(i + 1)}
           {inserter(i + 1)}
         </View>
       ))}
@@ -123,6 +195,21 @@ function Inserter({ open, onToggle, onPick, ink, empty }: { open: boolean; onTog
   );
 }
 
+function Tool({ label, onPress, disabled, danger }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [styles.tool, disabled && { opacity: 0.35 }, pressed && { transform: [{ translateY: 1 }] }]}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}>
+      <Text style={[styles.toolText, danger && { color: colors.rust }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 function Chip({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.chip, pressed && { transform: [{ translateY: 2 }] }]} accessibilityRole="button" accessibilityLabel={`Add ${label.toLowerCase()}`}>
@@ -146,7 +233,14 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
   },
-  block: { position: 'relative' },
+  block: { position: 'relative', borderRadius: radius.sm + 4, padding: 0 },
+  blockOn: { outlineWidth: 3, outlineColor: colors.ochre, outlineStyle: 'solid', outlineOffset: 3 },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', paddingTop: 10 },
+  tool: { minHeight: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.ink, justifyContent: 'center' },
+  toolText: { fontFamily: fonts.uiSemiBold, fontSize: 14, color: colors.bg },
+  pending: { gap: 8, paddingVertical: 8, alignItems: 'center' },
+  pendingBox: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.sm, backgroundColor: 'rgba(42,38,35,.07)', alignItems: 'center', justifyContent: 'center' },
+  pendingText: { fontFamily: fonts.uiMedium, fontSize: 15, opacity: 0.75 },
   photo: { width: '100%', borderRadius: radius.sm, backgroundColor: colors.bg2 },
   pair: { flexDirection: 'row', gap: 10 },
   half: { flex: 1, aspectRatio: 1 },
