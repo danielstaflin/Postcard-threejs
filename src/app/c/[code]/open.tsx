@@ -32,7 +32,8 @@ export default function OpenCardScreen() {
 
   return (
     <View style={styles.fill}>
-      {card && <DoveScene mode="open" card={card} onEvent={onEvent} />}
+      {/* The scene starts loading at once; the card follows when it's fetched. */}
+      <DoveScene mode="open" card={card} onEvent={onEvent} />
       <SafeAreaView style={styles.top} edges={['top']} pointerEvents="box-none">
         <TopBar close />
       </SafeAreaView>

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
@@ -9,7 +9,8 @@ import sceneHtml from './sceneHtml.generated';
 
 type Props = {
   mode: SceneMode;
-  card: SceneCard;
+  /** Can arrive after mounting: the page starts loading at once and plays when the card is in. */
+  card: SceneCard | null;
   /** Show the frame-rate meter (used by the week 1 performance check). */
   showFps?: boolean;
   onEvent?: (e: SceneEvent) => void;
@@ -23,17 +24,30 @@ type Props = {
  * this a new `key` to play again.
  */
 export function DoveScene({ mode, card, showFps, onEvent }: Props) {
+  // Only the card known at mount goes in before load; a later one is sent once the page is ready.
+  const [first] = useState(card);
   const handoff = useMemo(
     () =>
       `window.__POSTLING_Q=${JSON.stringify(showFps ? '?embed&fps' : '?embed')};` +
-      `window.__POSTLING_PLAY=${JSON.stringify({ type: 'postcard-play', mode, card })};true;`,
-    [mode, card, showFps],
+      (first ? `window.__POSTLING_PLAY=${JSON.stringify({ type: 'postcard-play', mode, card: first })};` : '') +
+      'true;',
+    [mode, first, showFps],
   );
+  const web = useRef<ComponentRef<typeof WebView>>(null);
+  const [ready, setReady] = useState(false);
+  const sent = useRef(!!first);
+  useEffect(() => {
+    if (!ready || !card || sent.current) return;
+    sent.current = true;
+    const msg = JSON.stringify(JSON.stringify({ type: 'postcard-play', mode, card }));
+    web.current?.injectJavaScript(`window.dispatchEvent(new MessageEvent('message',{data:${msg}}));true;`);
+  }, [ready, card, mode]);
 
   const onMessage = useCallback(
     (e: WebViewMessageEvent) => {
       const ev = parseSceneEvent(e.nativeEvent.data);
       if (!ev) return;
+      if (ev.ev === 'ready') setReady(true);
       if (ev.ev === 'haptic') playHaptic(ev.p);
       onEvent?.(ev);
     },
@@ -43,6 +57,7 @@ export function DoveScene({ mode, card, showFps, onEvent }: Props) {
   return (
     <View style={styles.fill}>
       <WebView
+        ref={web}
         source={SOURCE}
         injectedJavaScriptBeforeContentLoaded={handoff}
         style={styles.fill}

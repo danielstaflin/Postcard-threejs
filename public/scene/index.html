@@ -295,7 +295,16 @@ function linerTex(){return canv(512,512,(x,w,h)=>{x.fillStyle='#E7B547';x.fillRe
 function cardFront(){return canv(1500,1120,(x,w,h)=>{x.fillStyle='#FBF8F2';x.fillRect(0,0,w,h);const m=46;
  if(IMG.front)cover(x,IMG.front,m,m,w-2*m,h-2*m,STORY.fx,.5);
  const g=x.createLinearGradient(0,h*.6,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(20,10,5,.55)');x.fillStyle=g;x.fillRect(m,m,w-2*m,h-2*m);
- x.fillStyle='#FBF1E2';x.font="84px 'Young Serif'";x.fillText(STORY.line,m+56,h-m-70);grain(x,w,h,8,2)})}
+ // who it's from and who it's for, like the address line on a postcard
+ const bx=m+56,by=h-m-64;x.fillStyle='rgba(251,241,226,.78)';x.font="600 30px Figtree";x.textBaseline='alphabetic';
+ const tw=t=>x.measureText(t).width;let cx=bx,k=1;
+ const lab=t=>{x.font=(600)+' '+Math.round(30*k)+"px Figtree";x.fillStyle='rgba(251,241,226,.78)';x.fillText(t,cx,by);cx+=tw(t)+18*k};
+ const nam=t=>{x.font=Math.round(76*k)+"px 'Young Serif'";x.fillStyle='#FBF1E2';x.fillText(t,cx,by);cx+=tw(t)+40*k};
+ // measure first, then shrink so long names never run off the card
+ x.save();x.globalAlpha=0;if(STORY.from){lab('FROM');nam(STORY.from)}if(STORY.to){lab('TO');nam(STORY.to)}x.restore();
+ k=Math.min(1,(w-2*m-112)/Math.max(1,cx-bx));cx=bx;
+ if(STORY.from){lab('FROM');nam(STORY.from)}if(STORY.to){lab('TO');nam(STORY.to)}
+ grain(x,w,h,8,2)})}
 
 function cardBack(){return canv(1500,1120,(x,w,h)=>{x.fillStyle='#FBF7EF';x.fillRect(0,0,w,h);fibres(x,w,h,900,'#d9cbb5',8);
  // the back of the card is the start of the story: it continues as the scroll
@@ -328,13 +337,13 @@ function shapeGeo(s){return new T.ShapeGeometry(s,24)}
 function rect(w,h){const s=new T.Shape();s.moveTo(-w/2,-h/2);s.lineTo(w/2,-h/2);s.lineTo(w/2,h/2);s.lineTo(-w/2,h/2);s.closePath();return s}
 // the sender's print across the envelope paper, in the same colour as the address ink
 function drawPat(x,w,h,pat,col){if(!pat||pat==='plain')return;x.save();x.fillStyle=col;x.strokeStyle=col;const r=rnd(77);
- if(pat==='pinstripe'){x.globalAlpha=.16;x.lineWidth=2;for(let i=13;i<w;i+=26){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}}
- else if(pat==='dots'){x.globalAlpha=.22;for(let j=0;j<h+36;j+=36)for(let i=(j/36)%2?18:0;i<w+36;i+=36){x.beginPath();x.arc(i,j,4,0,PI*2);x.fill()}}
- else if(pat==='grid'){x.globalAlpha=.13;x.lineWidth=1.5;for(let i=0;i<w;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}for(let j=0;j<h;j+=40){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke()}}
+ if(pat==='pinstripe'){x.globalAlpha=.16;x.lineWidth=2;for(let i=16;i<w;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}}
+ else if(pat==='dots'){x.globalAlpha=.22;for(let j=0;j<=h;j+=32)for(let i=(j/32)%2?16:0;i<=w;i+=32){x.beginPath();x.arc(i,j,4,0,PI*2);x.fill()}}
+ else if(pat==='grid'){x.globalAlpha=.13;x.lineWidth=1.5;for(let i=0;i<w;i+=64){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}for(let j=0;j<h;j+=64){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke()}}
  else if(pat==='speckle'){x.globalAlpha=.26;for(let i=0;i<900;i++){x.beginPath();x.arc(r()*w,r()*h,.8+r()*1.8,0,PI*2);x.fill()}}
- else if(pat==='linen'){x.globalAlpha=.07;x.lineWidth=1;for(let i=0;i<w;i+=5){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}for(let j=0;j<h;j+=5){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke()}}
+ else if(pat==='linen'){x.globalAlpha=.07;x.lineWidth=1;for(let i=0;i<w;i+=4){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}for(let j=0;j<h;j+=4){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke()}}
  x.restore()}
-function envPaper(base,dark,seed){return canv(512,512,(x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);fibres(x,w,h,500,dark,seed);drawPat(x,w,h,LOOK.pattern,LOOK.ink);grain(x,w,h,16,seed)})}
+function envPaper(base,dark,seed){return canv(512,512,(x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);fibres(x,w,h,500,dark,seed);drawPat(x,w,h,LOOK.pattern,LOOK.ink);grain(x,w,h,16,seed)},{rep:1})}
 function envTexs(){const e=LOOK.env;return[envPaper(shade(e,.86),shade(e,.68),21),envPaper(shade(e,.93),shade(e,.68),22),envPaper(shade(e,.8),shade(e,.6),23)]}
 function buildEnvelope(){
  const [rustT,rustL,rustD]=envTexs();

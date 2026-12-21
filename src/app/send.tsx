@@ -31,6 +31,7 @@ export default function Send() {
             senderName: draft.senderName,
             mine: true,
             linkShared: false,
+            claimed: false,
             recipientLabel: draft.recipientLabel,
             look: draft.look,
             sentAt: new Date().toISOString(),

@@ -10,7 +10,6 @@ import { shareCardLink } from '@/lib/shareLink';
 import { Route } from '@/components/Route';
 import { TopBar } from '@/components/TopBar';
 import { arrivalWords, clockTime, journeyProgress, service, timeLeftWords, usingSamples, type OpenCard, type SealedCard } from '@/data';
-import { envelopes, seals } from '@/theme/letterLook';
 import { colors, fonts, radius } from '@/theme/tokens';
 
 /**
@@ -98,11 +97,14 @@ export default function CardLink() {
   const mine = service.isMine(sealed);
   const arrived = Date.parse(sealed.arrivesAt) <= now.getTime();
 
-  if (arrived && open && (mine || open.openedAt)) {
+  // Your own card stays here, with the link to send, until someone opens it.
+  const waiting = mine && arrived && !sealed.claimed;
+  if (arrived && open && (mine ? !waiting : open.openedAt)) {
     return <Redirect code={code} />;
   }
 
-  if (arrived && open) return <Landed card={open} />;
+  // It's here: tapping it goes straight to the dove bringing it in.
+  if (arrived && open) return <GoOpen code={code} />;
 
   const progress = journeyProgress(sealed.sentAt, sealed.arrivesAt, now);
   return (
@@ -110,7 +112,7 @@ export default function CardLink() {
       <TopBar title="On its way" />
       <ScrollView contentContainerStyle={styles.page}>
         <Text style={styles.h1} accessibilityRole="header">
-          {mine ? `Flying to ${sealed.recipientLabel}` : `A letter from ${sealed.senderName}`}
+          {waiting ? `Waiting for ${sealed.recipientLabel}` : mine ? `Flying to ${sealed.recipientLabel}` : `A letter from ${sealed.senderName}`}
         </Text>
         <Route progress={progress} />
         <View style={styles.ends}>
@@ -123,10 +125,17 @@ export default function CardLink() {
             <Text style={styles.endTime}>{clockTime(sealed.arrivesAt)}</Text>
           </View>
         </View>
-        <Text style={styles.body}>
-          It lands {arrivalWords(sealed.arrivesAt, now)}, in {timeLeftWords(sealed.arrivesAt, now)}.
-          {mine ? '' : ' It stays sealed until then.'}
-        </Text>
+        {waiting ? (
+          <Text style={styles.body}>
+            It has landed, but nobody has opened the link yet. The first person to open it gets the card, so send it only to{' '}
+            {sealed.recipientLabel}.
+          </Text>
+        ) : (
+          <Text style={styles.body}>
+            It lands {arrivalWords(sealed.arrivesAt, now)}, in {timeLeftWords(sealed.arrivesAt, now)}.
+            {mine ? '' : ' It stays sealed until then.'}
+          </Text>
+        )}
         {mine && (
           <Button
             label={sealed.linkShared ? 'Send the link again' : 'Send them the link'}
@@ -135,6 +144,9 @@ export default function CardLink() {
               if (await shareCardLink(sealed)) load();
             }}
           />
+        )}
+        {waiting && open && (
+          <Button label="Look at your card" tone="ghost" onPress={() => router.push({ pathname: '/c/[code]/read', params: { code } })} />
         )}
         {mine && !sealed.linkShared && (
           <Text style={[styles.body, { color: colors.rust }]}>{sealed.recipientLabel} won’t know it’s coming until you send the link.</Text>
@@ -162,25 +174,11 @@ function Redirect({ code }: { code: string }) {
 }
 
 /** It's here, still sealed. Opening is the moment, so it waits for the person. */
-function Landed({ card }: { card: OpenCard }) {
-  const env = envelopes[card.look.envelope];
-  const seal = seals[card.look.seal];
-  return (
-    <SafeAreaView style={styles.fill} edges={['top', 'left', 'right', 'bottom']}>
-      <TopBar />
-      <View style={[styles.page, { flex: 1, justifyContent: 'center' }]}>
-        <View style={[styles.envelope, { backgroundColor: env.base }]}>
-          <View style={[styles.seal, { backgroundColor: seal.wax }]}>
-            <Text style={[styles.sealText, { color: seal.mark }]}>{card.senderName.slice(0, 1)}</Text>
-          </View>
-          <Text style={[styles.envText, { color: env.onColor }]}>For {card.recipientLabel}</Text>
-        </View>
-        <Text style={styles.h1}>It’s here. A letter from {card.senderName}.</Text>
-        <Text style={styles.body}>Open it when you have a quiet moment.</Text>
-        <Button label="Open it" tone="rust" onPress={() => router.push({ pathname: '/c/[code]/open', params: { code: card.code } })} />
-      </View>
-    </SafeAreaView>
-  );
+function GoOpen({ code }: { code: string }) {
+  useEffect(() => {
+    router.replace({ pathname: '/c/[code]/open', params: { code } });
+  }, [code]);
+  return <View style={[styles.fill, { backgroundColor: colors.bg2 }]} />;
 }
 
 const styles = StyleSheet.create({

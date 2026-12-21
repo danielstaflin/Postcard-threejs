@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ImageRef, StoryBlock } from '@/data/types';
 import { inks, papers, storyTypes, type LetterLook } from '@/theme/letterLook';
+import { FrontCaption } from './FrontCaption';
 import { PaperLines } from './PaperLines';
 import { colors, radius } from '@/theme/tokens';
 
@@ -12,17 +13,18 @@ type Props = {
   story: StoryBlock[];
   look: LetterLook;
   from?: string;
+  to?: string;
   onPhoto?: (image: ImageRef) => void;
 };
 
 /** The back of the card: one straight scroll of photos and words on the chosen paper. */
-export function StoryScroll({ front, story, look, from, onPhoto }: Props) {
+export function StoryScroll({ front, story, look, from, to, onPhoto }: Props) {
   const paper = papers[look.paper];
   const ink = paper.dark ? inks[look.ink].onNight : inks[look.ink].color;
   const type = storyTypes[look.storyType] ?? storyTypes.serif;
   const font = type.font;
 
-  const photo = (image: ImageRef, key: string, style?: object) => (
+  const photo = (image: ImageRef, key: string, style?: object, caption?: boolean) => (
     <Pressable
       key={key}
       onPress={() => onPhoto?.(image)}
@@ -30,13 +32,14 @@ export function StoryScroll({ front, story, look, from, onPhoto }: Props) {
       accessibilityLabel="Photo. Opens full screen"
       style={[styles.photoWrap, style]}>
       <Image source={{ uri: image.uri }} style={[styles.photo, { aspectRatio: image.width / image.height || 4 / 3 }]} contentFit="cover" />
+      {caption && <FrontCaption from={from ?? ''} to={to ?? ''} />}
     </Pressable>
   );
 
   return (
     <View style={[styles.paper, { backgroundColor: paper.color }]}>
       <PaperLines paper={look.paper} ink={ink} />
-      {photo(front, 'front')}
+      {photo(front, 'front', undefined, true)}
       {story.map((b, i) => {
         switch (b.kind) {
           case 'text':

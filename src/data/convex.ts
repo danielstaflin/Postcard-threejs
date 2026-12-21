@@ -20,6 +20,7 @@ type Sealed = {
   arrived: boolean;
   mine: boolean;
   linkShared: boolean;
+  claimed: boolean;
 };
 
 /** Server times are milliseconds; the app passes ISO strings around. */
@@ -33,6 +34,7 @@ const toSealed = (s: Sealed): SealedCard => ({
   arrivesAt: new Date(s.arrived ? Math.min(s.arrivesAt, Date.now()) : s.arrivesAt).toISOString(),
   mine: s.mine,
   linkShared: s.linkShared,
+  claimed: s.claimed,
 });
 
 const iso = (ms: number | null) => (ms == null ? null : new Date(ms).toISOString());

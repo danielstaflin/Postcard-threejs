@@ -25,6 +25,8 @@ export type SealedCard = {
   mine: boolean;
   /** Your card's link has been sent to them (always true for cards you received). */
   linkShared: boolean;
+  /** Someone has opened your card's link and it's theirs now (always true for cards you received). */
+  claimed: boolean;
 };
 
 export type OpenCard = SealedCard & {

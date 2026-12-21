@@ -35,8 +35,10 @@ export default function Home() {
 
   const inTheAir = box.filter((c) => !c.arrived);
   const landed = box.filter((c) => c.arrived && c.direction === 'received' && !c.opened);
+  // Landed, but nobody has opened the link yet: still yours to send, not a keepsake.
+  const unclaimed = box.filter((c) => c.arrived && c.direction === 'sent' && !c.claimed);
   const [shelf, setShelf] = useState<'all' | 'received' | 'sent'>('all');
-  const allKeepsakes = box.filter((c) => c.arrived && (c.opened || c.direction === 'sent'));
+  const allKeepsakes = box.filter((c) => c.arrived && (c.direction === 'sent' ? c.claimed : c.opened));
   const keepsakes = allKeepsakes.filter((c) => shelf === 'all' || c.direction === shelf);
 
   const go = (c: BoxEntry) => router.push({ pathname: '/c/[code]', params: { code: c.code } });
@@ -71,6 +73,20 @@ export default function Home() {
           <Section title="It’s here">
             {landed.map((c) => (
               <Row key={c.id} entry={c} detail="Waiting for you to open it" onPress={() => go(c)} />
+            ))}
+          </Section>
+        )}
+
+        {unclaimed.length > 0 && (
+          <Section title="Not picked up yet">
+            {unclaimed.map((c) => (
+              <Row
+                key={c.id}
+                entry={c}
+                detail={c.linkShared ? `${c.recipientLabel} hasn’t opened the link yet` : 'Link not sent yet. Tap to send it'}
+                warn={!c.linkShared}
+                onPress={() => go(c)}
+              />
             ))}
           </Section>
         )}

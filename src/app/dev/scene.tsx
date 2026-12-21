@@ -51,7 +51,7 @@ export default function SceneCheck() {
       <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
         <TopBar title={`From ${letter.senderName}`} onBack={() => setMode(null)} />
         <ScrollView contentContainerStyle={styles.story}>
-          <StoryScroll front={letter.front} story={letter.story} look={letter.look} from={letter.senderName} onPhoto={setViewing} />
+          <StoryScroll front={letter.front} story={letter.story} look={letter.look} from={letter.senderName} to={letter.recipientLabel} onPhoto={setViewing} />
           <Button label="Back to the scene check" tone="ghost" onPress={() => setMode(null)} />
         </ScrollView>
         <PhotoViewer image={viewing} onClose={() => setViewing(null)} />

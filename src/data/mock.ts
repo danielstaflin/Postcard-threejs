@@ -34,6 +34,7 @@ function seed() {
       senderName: ME,
       mine: true,
       linkShared: true,
+      claimed: true,
       recipientLabel: 'Grandma',
       look: defaultLook,
       sentAt: minutesFromNow(-300),
@@ -52,6 +53,7 @@ function seed() {
       senderName: 'Maja',
       mine: false,
       linkShared: true,
+      claimed: true,
       recipientLabel: 'Dad',
       look: { ...defaultLook, envelope: 'inkBlue', seal: 'brass', sealMark: 'star' },
       sentAt: minutesFromNow(-10),
@@ -71,6 +73,7 @@ function seed() {
       senderName: 'Maja',
       mine: false,
       linkShared: true,
+      claimed: true,
       recipientLabel: 'Dad',
       look: { ...defaultLook, envelope: 'olive', seal: 'brass', sealMark: 'leaf' },
       sentAt: minutesFromNow(-30 * 60),
@@ -91,6 +94,7 @@ function seed() {
       senderName: 'Jonas',
       mine: false,
       linkShared: true,
+      claimed: true,
       recipientLabel: 'Daniel',
       look: { ...defaultLook, envelope: 'tobacco', seal: 'ochre', sealMark: 'sun' },
       sentAt: minutesFromNow(-9 * 24 * 60),
@@ -104,7 +108,7 @@ function seed() {
   return new Map(list.map((c) => [c.code, c]));
 }
 
-const sealedOf = ({ code, senderName, recipientLabel, look, sentAt, arrivesAt, mine, linkShared }: OpenCard): SealedCard => ({
+const sealedOf = ({ code, senderName, recipientLabel, look, sentAt, arrivesAt, mine, linkShared, claimed }: OpenCard): SealedCard => ({
   code,
   senderName,
   recipientLabel,
@@ -113,6 +117,7 @@ const sealedOf = ({ code, senderName, recipientLabel, look, sentAt, arrivesAt, m
   arrivesAt,
   mine,
   linkShared,
+  claimed,
 });
 
 export function createMockService(): PostlingService {
@@ -144,7 +149,8 @@ export function createMockService(): PostlingService {
     },
     async markShared(code) {
       const c = cards.get(code);
-      if (c) c.linkShared = true;
+      // Sample cards: pretend they open the link as soon as it's sent.
+      if (c) c.linkShared = c.claimed = true;
     },
     async myName() {
       return ME;
@@ -172,6 +178,7 @@ export function createMockService(): PostlingService {
         senderName: draft.senderName || ME,
         mine: true,
         linkShared: false,
+        claimed: false,
         recipientLabel: draft.recipientLabel,
         look: draft.look,
         sentAt: new Date().toISOString(),

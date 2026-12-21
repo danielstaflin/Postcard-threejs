@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { CardBackEditor } from '@/components/CardBackEditor';
 import { EnvelopePreview } from '@/components/EnvelopePreview';
+import { FrontCaption } from '@/components/FrontCaption';
 import { LookSwatch } from '@/components/LookSwatch';
 import { TopBar } from '@/components/TopBar';
 import { arrivalWords, nextMorning, service, type ArrivalChoice, type StoryBlock } from '@/data';
@@ -192,6 +193,7 @@ export default function Write() {
                     ) : draft.front ? (
                       <>
                         <Image source={{ uri: draft.front.uri }} style={styles.frontImg} contentFit="cover" />
+                        <FrontCaption from={draft.senderName} to={draft.recipientLabel} />
                         <View style={styles.change}>
                           <Text style={styles.changeText}>Change</Text>
                         </View>
@@ -351,7 +353,7 @@ const styles = StyleSheet.create({
   frontTitle: { fontFamily: fonts.serif, fontSize: 26, color: colors.ink },
   frontHint: { fontFamily: fonts.ui, fontSize: 17, color: colors.mute, textAlign: 'center' },
   frontImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  change: { position: 'absolute', right: 12, bottom: 12, backgroundColor: 'rgba(42,38,35,.72)', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },
+  change: { position: 'absolute', right: 12, top: 12, backgroundColor: 'rgba(42,38,35,.72)', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },
   changeText: { fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.bg },
 
   partTabs: { gap: 8, paddingVertical: 2 },

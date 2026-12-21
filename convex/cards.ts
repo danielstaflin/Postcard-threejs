@@ -27,6 +27,7 @@ function sealedView(c: Doc<'cards'>, me?: Id<'users'>) {
   return {
     mine,
     linkShared: mine ? !!c.linkSharedAt : true,
+    claimed: mine ? !!c.recipientId : true,
     code: c.code,
     senderName: c.senderName,
     recipientLabel: c.recipientLabel,

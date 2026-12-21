@@ -34,7 +34,7 @@ export default function Read() {
     <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
       <TopBar title={mine ? `To ${card.recipientLabel}` : `From ${card.senderName}`} />
       <ScrollView contentContainerStyle={styles.page}>
-        <StoryScroll front={card.front} story={card.story} look={card.look} from={card.senderName} onPhoto={setViewing} />
+        <StoryScroll front={card.front} story={card.story} look={card.look} from={card.senderName} to={card.recipientLabel} onPhoto={setViewing} />
         {mine ? (
           <Text style={styles.note}>{card.heartedAt ? `${card.recipientLabel} sent you a heart.` : ' '}</Text>
         ) : card.heartedAt ? (
