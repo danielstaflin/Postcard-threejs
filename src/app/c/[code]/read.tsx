@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { LinkAgain } from '@/components/LinkAgain';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { StoryScroll } from '@/components/StoryScroll';
 import { TopBar } from '@/components/TopBar';
@@ -42,6 +43,7 @@ export default function Read() {
         ) : (
           <Button label={`Send ${card.senderName} a heart`} tone="rust" onPress={heart} />
         )}
+        {mine && card.claimed && <LinkAgain card={card} onDone={() => router.replace({ pathname: '/c/[code]', params: { code } })} />}
         {!mine && (
           <Pressable onPress={() => reportOrBlock(card)} style={styles.flag} accessibilityRole="button" hitSlop={8}>
             <Text style={styles.flagText}>Report or block</Text>

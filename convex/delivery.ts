@@ -2,22 +2,30 @@ import { v } from 'convex/values';
 
 import { internal } from './_generated/api';
 import { internalAction, internalMutation } from './_generated/server';
+import { recipientDevices } from './letter';
 
-/** Runs at the card's arrival time: it lands, and the recipient's phone is told. */
+/** Runs at the card's arrival time: it lands, and the recipient's phone or browser is told. */
 export const arrive = internalMutation({
   args: { cardId: v.id('cards') },
   handler: async (ctx, { cardId }) => {
     const c = await ctx.db.get('cards', cardId);
     if (!c || c.arrived) return;
     await ctx.db.patch('cards', cardId, { arrived: true, deliveryJob: undefined });
-    const to = c.recipientId ? await ctx.db.get('users', c.recipientId) : null;
-    if (to?.pushToken) {
-      await ctx.scheduler.runAfter(0, internal.delivery.push, {
-        token: to.pushToken,
-        title: 'Your letter has landed',
-        body: `A letter from ${c.senderName} is here. Open it when you're ready.`,
-        code: c.code,
-      });
+    const news = {
+      title: 'Your letter has landed',
+      body: `A letter from ${c.senderName} is here. Open it when you're ready.`,
+      code: c.code,
+    };
+    for (const userId of await recipientDevices(ctx, c)) {
+      const to = await ctx.db.get('users', userId);
+      if (to?.pushToken) await ctx.scheduler.runAfter(0, internal.delivery.push, { token: to.pushToken, ...news });
+      const browsers = await ctx.db
+        .query('webPush')
+        .withIndex('by_user', (q) => q.eq('userId', userId))
+        .take(5);
+      for (const { _id: id, endpoint, p256dh, auth } of browsers) {
+        await ctx.scheduler.runAfter(0, internal.webPush.push, { id, endpoint, p256dh, auth, ...news });
+      }
     }
   },
 });

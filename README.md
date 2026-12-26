@@ -54,3 +54,12 @@ milestone 2.
 - The domain and store name wait on the Postling trademark and domain check.
   The link base is a setting (`EXPO_PUBLIC_LINK_BASE`), and the bundle id
   `app.postling` is a placeholder until then.
+
+## Letters in the browser
+
+A card's link opens the whole letter in any browser: `web/letter` (the page), served by `convex/letterPage.ts` with the dove scene from `public/scene`. After editing either, run `npm run letter:build` and deploy Convex.
+
+- Tapping "It's for me" locks the letter to that browser with an HttpOnly cookie. Looking at the link locks nothing.
+- The recipient's private link (`/c/<code>#<pass>`) opens it on their other devices or in the app. The sender can let the plain link work once more (`cards.release`).
+- When it lands they get a browser notification where that works, and a calendar alert everywhere else (iPhones).
+- `npm test` covers who may read what.

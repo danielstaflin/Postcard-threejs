@@ -69,6 +69,12 @@ export function createConvexService(url: string): PostlingService {
     async claim(code) {
       return client.mutation(api.cards.claim, { key: await deviceKey(), code });
     },
+    async redeem(code, pass) {
+      return client.mutation(api.cards.redeem, { key: await deviceKey(), code, pass });
+    },
+    async release(code) {
+      await client.mutation(api.cards.release, { key: await deviceKey(), code });
+    },
     async open(code) {
       const c = await client.query(api.cards.open, { key: await deviceKey(), code });
       if (!c) return null;

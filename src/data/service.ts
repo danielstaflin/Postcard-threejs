@@ -10,6 +10,10 @@ export interface PostlingService {
   getSealed(code: string): Promise<SealedCard | null>;
   /** Binds the card to the signed-in person the first time; refuses everyone else. */
   claim(code: string): Promise<ClaimResult>;
+  /** Opens a card you already have on another device, with the pass from its private link. */
+  redeem(code: string, pass: string): Promise<ClaimResult>;
+  /** Your own card: forget who opened the link, so it works once more. */
+  release(code: string): Promise<void>;
   /** Returns the full card to its sender, or to its recipient once it has arrived. */
   open(code: string): Promise<OpenCard | null>;
   /** The recipient broke the seal: from now on it's a keepsake. */

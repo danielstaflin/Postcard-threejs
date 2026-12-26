@@ -48,7 +48,7 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 #ring.on{opacity:1}
 #ring circle{fill:none;stroke-width:5;stroke-linecap:round}
 #hud{position:fixed;left:16px;right:16px;bottom:max(18px,env(safe-area-inset-bottom));margin:auto;max-width:380px;z-index:6;background:rgba(251,247,240,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:18px;padding:16px 18px 18px;box-shadow:0 10px 30px rgba(40,30,20,.25),inset 0 0 0 1.5px #E2D9CC;transition:opacity .6s,transform .6s}
-#hud.off{opacity:0;transform:translateY(24px);pointer-events:none}
+#hud.off{opacity:0;transform:translateY(24px);pointer-events:none}#hud.off .btn{pointer-events:none}
 #hud small{display:block;font-size:13px;font-weight:600;color:var(--rust)}
 #hud h2{margin:2px 0 0;font:22px/1.2 'Young Serif',serif;font-weight:400}
 #hud p{margin:2px 0 12px;color:#6B6159;font-size:15px}

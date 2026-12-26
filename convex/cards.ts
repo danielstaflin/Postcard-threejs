@@ -1,10 +1,9 @@
 import { ConvexError, v, type Infer } from 'convex/values';
 
 import { internal } from './_generated/api';
-import type { Doc, Id } from './_generated/dataModel';
 import { mutation, query, type QueryCtx } from './_generated/server';
+import { accessCards, byCode, claimCard, isRecipient, mayRead, redeemPass, releaseCard, sealedView } from './letter';
 import { ensureMe, findMe } from './me';
-import { isBlocked } from './safety';
 import { vBlock, vImage, vLook } from './schema';
 
 const CODE_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789'; // no 0/o, 1/l
@@ -13,30 +12,6 @@ const CODE_LENGTH = 8;
 function newCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH));
   return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
-}
-
-async function byCode(ctx: QueryCtx, code: string) {
-  return ctx.db
-    .query('cards')
-    .withIndex('by_code', (q) => q.eq('code', code.trim().toLowerCase()))
-    .unique();
-}
-
-/** What anyone with the link may see: never content. */
-function sealedView(c: Doc<'cards'>, me?: Id<'users'>) {
-  const mine = !!me && c.senderId === me;
-  return {
-    mine,
-    linkShared: mine ? !!c.linkSharedAt : true,
-    claimed: mine ? !!c.recipientId : true,
-    code: c.code,
-    senderName: c.senderName,
-    recipientLabel: c.recipientLabel,
-    look: c.look,
-    sentAt: c.sentAt,
-    arrivesAt: c.arrivesAt,
-    arrived: c.arrived,
-  };
 }
 
 async function imageUrl(ctx: QueryCtx, img: Infer<typeof vImage>) {
@@ -52,12 +27,6 @@ async function blockUrls(ctx: QueryCtx, b: Infer<typeof vBlock>) {
     default:
       return { kind: b.kind, image: await imageUrl(ctx, b.image) };
   }
-}
-
-/** The sender may always read their card; the recipient once it has arrived. */
-function mayRead(c: Doc<'cards'>, me: Id<'users'> | undefined) {
-  if (!me) return false;
-  return c.senderId === me || (c.recipientId === me && c.arrived);
 }
 
 export const send = mutation({
@@ -115,15 +84,26 @@ export const sealed = query({
 export const claim = mutation({
   args: { key: v.string(), code: v.string() },
   handler: async (ctx, { key, code }) => {
+    return claimCard(ctx, await ensureMe(ctx, key), code);
+  },
+});
+
+/** The recipient's private link: opens their letter on one more phone or browser of theirs. */
+export const redeem = mutation({
+  args: { key: v.string(), code: v.string(), pass: v.string() },
+  handler: async (ctx, { key, code, pass }) => {
+    return redeemPass(ctx, await ensureMe(ctx, key), code, pass);
+  },
+});
+
+/** The sender lets the link work again, for when the wrong person took it or the right one lost it. */
+export const release = mutation({
+  args: { key: v.string(), code: v.string() },
+  handler: async (ctx, { key, code }) => {
     const c = await byCode(ctx, code);
-    if (!c) return 'not-found' as const;
-    const me = await ensureMe(ctx, key);
-    if (c.senderId === me._id) return 'own-card' as const;
-    if (c.recipientId === me._id) return 'already-yours' as const;
-    if (c.recipientId) return 'not-for-you' as const;
-    if (await isBlocked(ctx, me._id, c.senderId)) return 'not-found' as const;
-    await ctx.db.patch('cards', c._id, { recipientId: me._id });
-    return 'claimed' as const;
+    const me = await findMe(ctx, key);
+    if (!c || !me || c.senderId !== me._id) throw new ConvexError('Not your card');
+    await releaseCard(ctx, c);
   },
 });
 
@@ -132,7 +112,7 @@ export const open = query({
   handler: async (ctx, { key, code }) => {
     const c = await byCode(ctx, code);
     const me = await findMe(ctx, key);
-    if (!c || !mayRead(c, me?._id)) return null;
+    if (!c || !(await mayRead(ctx, c, me?._id))) return null;
     return {
       ...sealedView(c, me!._id),
       id: c._id,
@@ -147,7 +127,7 @@ export const open = query({
 async function recipientCard(ctx: QueryCtx, key: string, code: string) {
   const c = await byCode(ctx, code);
   const me = await findMe(ctx, key);
-  if (!c || !me || c.recipientId !== me._id || !c.arrived) throw new ConvexError('Not your card to open');
+  if (!c || !me || !c.arrived || !(await isRecipient(ctx, c, me._id))) throw new ConvexError('Not your card to open');
   return c;
 }
 
@@ -174,20 +154,22 @@ export const box = query({
   handler: async (ctx, { key }) => {
     const me = await findMe(ctx, key);
     if (!me) return [];
-    const [sent, received] = await Promise.all([
+    const [sent, claimed, shared] = await Promise.all([
       ctx.db.query('cards').withIndex('by_sender', (q) => q.eq('senderId', me._id)).order('desc').take(200),
       ctx.db.query('cards').withIndex('by_recipient', (q) => q.eq('recipientId', me._id)).order('desc').take(200),
+      accessCards(ctx, me._id),
     ]);
     const blocked = new Set(
       (await ctx.db.query('blocks').withIndex('by_user', (q) => q.eq('userId', me._id)).collect()).map((b) => b.blockedId),
     );
+    const received = [...claimed, ...shared];
     const entries = await Promise.all(
       [...sent.map((c) => ['sent', c] as const), ...received.filter((c) => !blocked.has(c.senderId)).map((c) => ['received', c] as const)].map(async ([direction, c]) => ({
         ...sealedView(c, me._id),
         id: c._id,
         direction,
         opened: !!c.openedAt,
-        front: mayRead(c, me._id) ? await imageUrl(ctx, c.front) : undefined,
+        front: (await mayRead(ctx, c, me._id)) ? await imageUrl(ctx, c.front) : undefined,
       })),
     );
     return entries.sort((a, b) => b.sentAt - a.sentAt);
@@ -211,7 +193,7 @@ export const landNow = mutation({
   handler: async (ctx, { key, code }) => {
     const c = await byCode(ctx, code);
     const me = await findMe(ctx, key);
-    if (!c || !me || (c.senderId !== me._id && c.recipientId !== me._id) || c.arrived) return;
+    if (!c || !me || (c.senderId !== me._id && !(await isRecipient(ctx, c, me._id))) || c.arrived) return;
     if (c.deliveryJob) await ctx.scheduler.cancel(c.deliveryJob);
     await ctx.db.patch('cards', c._id, { arrivesAt: Date.now() });
     await ctx.scheduler.runAfter(0, internal.delivery.arrive, { cardId: c._id });

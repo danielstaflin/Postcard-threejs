@@ -79,5 +79,35 @@ check(!(await client.query(api.cards.box, { key: B })).some((e) => e.code === co
 await client.mutation(api.safety.deleteMe, { key: A });
 check((await client.query(api.cards.sealed, { code })) === null, 'delete my data removes the sender’s letters');
 
+// The same journey in a browser, with a cookie instead of a device key.
+const web = await client.mutation(api.cards.send, {
+  key: A,
+  senderName: 'Test sender',
+  recipientLabel: 'Test friend',
+  look,
+  front: image,
+  story: [{ kind: 'text', text: 'Hello in the browser.' }],
+  arrivesAt: Date.now(),
+});
+const letterUrl = `${site}/c/${web.code}`;
+const post = (what, cookie) =>
+  fetch(`${letterUrl}/${what}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: '{}' });
+const html = await fetch(letterUrl).then((r) => r.text());
+const script = /src="([^"]+letter\.js)"/.exec(html)?.[1];
+const js = script && (await fetch(site + script));
+check(js?.ok && js.headers.get('cache-control')?.includes('immutable'), `letter page script loads (${js?.headers.get('content-encoding') ?? 'not compressed'})`);
+check(script && (await fetch(site + script.replace('letter.js', 'scene/three.min.js'))).ok, 'the dove scene loads');
+const claimed = await post('claim');
+const cookie = claimed.headers.get('set-cookie')?.split(';')[0];
+check(!!cookie && (await claimed.json()).result === 'claimed', 'a browser can claim a letter and gets its cookie');
+check((await (await post('claim')).json()).result === 'not-for-you', 'a second browser is turned away');
+await sleep(3000);
+const read = await fetch(`${letterUrl}/letter`, { headers: { cookie: cookie ?? '' } });
+const inside = read.ok ? await read.json() : null;
+check(inside?.story[0].text === 'Hello in the browser.', 'the browser reads the letter');
+check(inside && (await fetch(site + inside.front.uri, { headers: { cookie } })).headers.get('content-type') === 'image/png', 'and its photo');
+check((await fetch(`${letterUrl}/letter`)).status === 403, 'without the cookie the letter stays shut');
+check(((await (await post('push-key', cookie)).json()).key ?? '').length > 80, 'browser notifications are set up');
+
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
 process.exit(failed ? 1 : 0);

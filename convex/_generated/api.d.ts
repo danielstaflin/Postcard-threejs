@@ -11,10 +11,14 @@
 import type * as cards from "../cards.js";
 import type * as delivery from "../delivery.js";
 import type * as http from "../http.js";
+import type * as letter from "../letter.js";
+import type * as letterPage from "../letterPage.js";
 import type * as me from "../me.js";
 import type * as pages from "../pages.js";
 import type * as safety from "../safety.js";
 import type * as users from "../users.js";
+import type * as web from "../web.js";
+import type * as webPush from "../webPush.js";
 
 import type {
   ApiFromModules,
@@ -26,10 +30,14 @@ declare const fullApi: ApiFromModules<{
   cards: typeof cards;
   delivery: typeof delivery;
   http: typeof http;
+  letter: typeof letter;
+  letterPage: typeof letterPage;
   me: typeof me;
   pages: typeof pages;
   safety: typeof safety;
   users: typeof users;
+  web: typeof web;
+  webPush: typeof webPush;
 }>;
 
 /**

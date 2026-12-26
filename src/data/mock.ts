@@ -135,6 +135,13 @@ export function createMockService(): PostlingService {
       if (!c) return 'not-found';
       return mine(c) ? 'own-card' : 'already-yours';
     },
+    async redeem() {
+      return 'already-yours';
+    },
+    async release(code) {
+      const c = cards.get(code);
+      if (c) Object.assign(c, { claimed: false, openedAt: null });
+    },
     async open(code) {
       const c = cards.get(code);
       return c && (mine(c) || isArrived(c)) ? c : null;

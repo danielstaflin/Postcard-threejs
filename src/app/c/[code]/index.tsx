@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { LinkAgain } from '@/components/LinkAgain';
 
 import { registerForPush } from '@/lib/push';
 import { shareCardLink } from '@/lib/shareLink';
@@ -17,7 +18,7 @@ import { colors, fonts, radius } from '@/theme/tokens';
  * Before arrival: the dove on its route. After: open it, or read it again.
  */
 export default function CardLink() {
-  const { code } = useLocalSearchParams<{ code: string }>();
+  const { code, pass } = useLocalSearchParams<{ code: string; pass?: string }>();
   const [sealed, setSealed] = useState<SealedCard | null | undefined>(undefined);
   const [open, setOpen] = useState<OpenCard | null>(null);
   const [now, setNow] = useState(() => new Date());
@@ -29,7 +30,8 @@ export default function CardLink() {
       const s = await service.getSealed(code);
       // Opening someone else's link makes it yours, and nobody else's.
       if (s && !s.mine) {
-        const claim = await service.claim(code);
+        // A letter first opened in a browser comes along with its private pass.
+        const claim = pass ? await service.redeem(code, pass) : await service.claim(code);
         setForSomeoneElse(claim === 'not-for-you');
         // Now there's a letter on its way to this phone, ask to say when it lands.
         if (claim !== 'not-for-you' && claim !== 'not-found' && !usingSamples()) registerForPush();
@@ -41,7 +43,7 @@ export default function CardLink() {
     } catch {
       setFailed(true);
     }
-  }, [code]);
+  }, [code, pass]);
 
   useFocusEffect(
     useCallback(() => {
@@ -87,7 +89,10 @@ export default function CardLink() {
         <TopBar />
         <Text style={styles.h1}>This letter is for someone else</Text>
         <Text style={styles.body}>
-          {sealed.senderName}’s letter to {sealed.recipientLabel} was already opened on another phone. Only that phone can read it.
+          {sealed.senderName}’s letter to {sealed.recipientLabel} was already opened on another phone or in a browser. Only that one can read it.
+        </Text>
+        <Text style={styles.body}>
+          If it’s yours and you first opened it in your browser, go back there and tap “Open it in the Postling app”.
         </Text>
         <Button label="Go home" tone="ghost" onPress={() => router.replace('/')} />
       </SafeAreaView>
@@ -151,6 +156,7 @@ export default function CardLink() {
         {mine && !sealed.linkShared && (
           <Text style={[styles.body, { color: colors.rust }]}>{sealed.recipientLabel} won’t know it’s coming until you send the link.</Text>
         )}
+        {mine && sealed.claimed && <LinkAgain card={sealed} onDone={load} />}
         {__DEV__ && service.landNow && (
           <Button
             label="Test: let it land now"

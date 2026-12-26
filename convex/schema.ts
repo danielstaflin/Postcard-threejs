@@ -42,6 +42,8 @@ export default defineSchema({
     recipientLabel: v.string(),
     /** Set the first time someone other than the sender opens the link. Nobody else can after that. */
     recipientId: v.optional(v.id('users')),
+    /** Secret in the recipient's private link, which opens the letter in another browser or in the app. */
+    recipientPass: v.optional(v.string()),
     look: vLook,
     front: vImage,
     story: v.array(vBlock),
@@ -75,4 +77,25 @@ export default defineSchema({
     userId: v.id('users'),
     blockedId: v.id('users'),
   }).index('by_user', ['userId', 'blockedId']),
+
+  /** Other browsers and phones the recipient opened their own letter on, with their private link. */
+  cardAccess: defineTable({
+    cardId: v.id('cards'),
+    userId: v.id('users'),
+  })
+    .index('by_card', ['cardId', 'userId'])
+    .index('by_user', ['userId']),
+
+  /** Browsers that asked to be told when a letter lands. */
+  webPush: defineTable({
+    userId: v.id('users'),
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+  })
+    .index('by_user', ['userId'])
+    .index('by_endpoint', ['endpoint']),
+
+  /** The key pair that signs browser notifications. One row, made on first use. */
+  vapid: defineTable({ publicKey: v.string(), privateKey: v.string() }),
 });
