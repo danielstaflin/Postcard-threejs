@@ -28,6 +28,12 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "appName": "Postling: Letters by Dove",
+        "language": "en-US",
+        "sku": "postling"
+      }
+    }
   }
 }

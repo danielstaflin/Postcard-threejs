@@ -9,14 +9,14 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#F3EEE6",
     "ios": {
-      "bundleIdentifier": "app.postling",
+      "bundleIdentifier": "com.danielstaflin.postling",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "app.postling",
+      "package": "com.danielstaflin.postling",
       "adaptiveIcon": {
         "backgroundColor": "#2A2623",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
