@@ -12,6 +12,8 @@ import type * as cards from "../cards.js";
 import type * as delivery from "../delivery.js";
 import type * as http from "../http.js";
 import type * as me from "../me.js";
+import type * as pages from "../pages.js";
+import type * as safety from "../safety.js";
 import type * as users from "../users.js";
 
 import type {
@@ -25,6 +27,8 @@ declare const fullApi: ApiFromModules<{
   delivery: typeof delivery;
   http: typeof http;
   me: typeof me;
+  pages: typeof pages;
+  safety: typeof safety;
   users: typeof users;
 }>;
 

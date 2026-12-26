@@ -126,6 +126,15 @@ export function createConvexService(url: string): PostlingService {
     async setPushToken(token) {
       await client.mutation(api.users.setPushToken, { key: await deviceKey(), token });
     },
+    async report(code, reason) {
+      await client.mutation(api.safety.report, { key: await deviceKey(), code, reason });
+    },
+    async blockSender(code) {
+      await client.mutation(api.safety.blockSender, { key: await deviceKey(), code });
+    },
+    async deleteMyData() {
+      await client.mutation(api.safety.deleteMe, { key: await deviceKey() });
+    },
     async landNow(code) {
       await client.mutation(api.cards.landNow, { key: await deviceKey(), code });
     },

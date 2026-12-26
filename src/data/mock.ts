@@ -190,6 +190,14 @@ export function createMockService(): PostlingService {
       });
       return { code, link: `${config.linkBase}/c/${code}`, arrivesAt };
     },
+    async report() {},
+    async blockSender(code) {
+      const from = cards.get(code)?.senderName;
+      for (const [k, c] of cards) if (!c.mine && c.senderName === from) cards.delete(k);
+    },
+    async deleteMyData() {
+      for (const [k, c] of cards) if (c.mine) cards.delete(k);
+    },
     async landNow(code) {
       const c = cards.get(code);
       if (c && !isArrived(c)) c.arrivesAt = new Date().toISOString();

@@ -59,4 +59,20 @@ export default defineSchema({
     .index('by_code', ['code'])
     .index('by_sender', ['senderId'])
     .index('by_recipient', ['recipientId']),
+
+  /** A recipient flagged a letter. Read these in the Convex dashboard and act within a day. */
+  reports: defineTable({
+    cardId: v.id('cards'),
+    code: v.string(),
+    reporterId: v.id('users'),
+    senderId: v.id('users'),
+    reason: v.string(),
+    at: v.number(),
+  }).index('by_card', ['cardId']),
+
+  /** Someone who never wants letters from this sender again. */
+  blocks: defineTable({
+    userId: v.id('users'),
+    blockedId: v.id('users'),
+  }).index('by_user', ['userId', 'blockedId']),
 });

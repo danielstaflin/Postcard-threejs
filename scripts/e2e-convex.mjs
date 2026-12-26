@@ -1,7 +1,7 @@
 // End-to-end check of the deployed backend, with three made-up devices:
 // A sends a card, B opens the link first and becomes its only recipient,
 // C (a forwarded link) is turned away. Run: node scripts/e2e-convex.mjs <convex url>
-// Leaves one small test card in the database, owned by throwaway keys.
+// Cleans up after itself: the sender deletes their data at the end.
 import { Buffer } from 'node:buffer';
 import { randomBytes } from 'node:crypto';
 import { ConvexHttpClient } from 'convex/browser';
@@ -69,6 +69,15 @@ const boxB = await client.query(api.cards.box, { key: B });
 check(boxA.some((e) => e.code === code && e.direction === 'sent' && e.opened), 'sender’s keepsakes show it sent and opened');
 check(boxB.some((e) => e.code === code && e.direction === 'received'), 'recipient’s keepsakes show it received');
 check((await client.query(api.cards.open, { key: A, code }))?.heartedAt != null, 'sender sees the heart');
+
+const site = url.replace('.convex.cloud', '.convex.site');
+check((await fetch(site + '/privacy')).ok && (await fetch(site + '/support')).ok, 'privacy and help pages are up');
+await client.mutation(api.safety.report, { key: B, code, reason: 'end-to-end check' });
+check(true, 'recipient can report');
+await client.mutation(api.safety.blockSender, { key: B, code });
+check(!(await client.query(api.cards.box, { key: B })).some((e) => e.code === code), 'blocking hides the sender’s letters');
+await client.mutation(api.safety.deleteMe, { key: A });
+check((await client.query(api.cards.sealed, { code })) === null, 'delete my data removes the sender’s letters');
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
 process.exit(failed ? 1 : 0);

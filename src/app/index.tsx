@@ -163,6 +163,9 @@ export default function Home() {
           )}
         </Section>
 
+        <Link href="/about" asChild>
+          <Button label="About and privacy" tone="ghost" />
+        </Link>
         {__DEV__ && (
           <Link href="/dev/scene" asChild>
             <Button label="Test the dove scene" tone="ghost" />

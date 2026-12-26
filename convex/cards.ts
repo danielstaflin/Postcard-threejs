@@ -4,6 +4,7 @@ import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import { mutation, query, type QueryCtx } from './_generated/server';
 import { ensureMe, findMe } from './me';
+import { isBlocked } from './safety';
 import { vBlock, vImage, vLook } from './schema';
 
 const CODE_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789'; // no 0/o, 1/l
@@ -120,6 +121,7 @@ export const claim = mutation({
     if (c.senderId === me._id) return 'own-card' as const;
     if (c.recipientId === me._id) return 'already-yours' as const;
     if (c.recipientId) return 'not-for-you' as const;
+    if (await isBlocked(ctx, me._id, c.senderId)) return 'not-found' as const;
     await ctx.db.patch('cards', c._id, { recipientId: me._id });
     return 'claimed' as const;
   },
@@ -176,8 +178,11 @@ export const box = query({
       ctx.db.query('cards').withIndex('by_sender', (q) => q.eq('senderId', me._id)).order('desc').take(200),
       ctx.db.query('cards').withIndex('by_recipient', (q) => q.eq('recipientId', me._id)).order('desc').take(200),
     ]);
+    const blocked = new Set(
+      (await ctx.db.query('blocks').withIndex('by_user', (q) => q.eq('userId', me._id)).collect()).map((b) => b.blockedId),
+    );
     const entries = await Promise.all(
-      [...sent.map((c) => ['sent', c] as const), ...received.map((c) => ['received', c] as const)].map(async ([direction, c]) => ({
+      [...sent.map((c) => ['sent', c] as const), ...received.filter((c) => !blocked.has(c.senderId)).map((c) => ['received', c] as const)].map(async ([direction, c]) => ({
         ...sealedView(c, me._id),
         id: c._id,
         direction,

@@ -2,6 +2,7 @@ import { httpRouter } from 'convex/server';
 
 import { api } from './_generated/api';
 import { httpAction } from './_generated/server';
+import { privacy, support } from './pages';
 
 const http = httpRouter();
 
@@ -40,5 +41,9 @@ ${from ? `<a class="btn" href="${appUrl}">Open in Postling</a>` : ''}
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   }),
 });
+
+// The privacy policy and help page the App Store listing links to.
+http.route({ path: '/privacy', method: 'GET', handler: privacy });
+http.route({ path: '/support', method: 'GET', handler: support });
 
 export default http;

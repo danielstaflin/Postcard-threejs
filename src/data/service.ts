@@ -25,6 +25,12 @@ export interface PostlingService {
   myName(): Promise<string | null>;
   /** Where to tell this phone that a card has landed. */
   setPushToken(token: string): Promise<void>;
+  /** The recipient flags a letter. */
+  report(code: string, reason: string): Promise<void>;
+  /** The recipient never wants letters from this card's sender again. */
+  blockSender(code: string): Promise<void>;
+  /** Remove everything this phone has put into Postling. */
+  deleteMyData(): Promise<void>;
   /** Test builds only: make a card land now instead of waiting. */
   landNow?(code: string): Promise<void>;
 }

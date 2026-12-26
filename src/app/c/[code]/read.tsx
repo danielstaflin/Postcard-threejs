@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -42,6 +42,11 @@ export default function Read() {
         ) : (
           <Button label={`Send ${card.senderName} a heart`} tone="rust" onPress={heart} />
         )}
+        {!mine && (
+          <Pressable onPress={() => reportOrBlock(card)} style={styles.flag} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.flagText}>Report or block</Text>
+          </Pressable>
+        )}
       </ScrollView>
       <PhotoViewer image={viewing} onClose={() => setViewing(null)} />
     </SafeAreaView>
@@ -52,4 +57,31 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
   page: { padding: 16, gap: 20, paddingBottom: 60 },
   note: { fontFamily: fonts.ui, fontSize: 17, color: colors.mute, textAlign: 'center' },
+  flag: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 16 },
+  flagText: { fontFamily: fonts.uiMedium, fontSize: 15, color: colors.mute, textDecorationLine: 'underline' },
 });
+
+/** Apple asks every app with letters from other people to let you report them and block the sender. */
+function reportOrBlock(card: OpenCard) {
+  const done = (title: string, body: string) => Alert.alert(title, body, [{ text: 'OK', onPress: () => router.replace('/') }]);
+  const fail = () => Alert.alert('That didn’t go through', 'Check your connection and try again.');
+  Alert.alert('Report or block', `What would you like to do about this letter from ${card.senderName}?`, [
+    {
+      text: 'Report this letter',
+      style: 'destructive',
+      onPress: () =>
+        service
+          .report(card.code, 'Reported from the app')
+          .then(() => done('Thank you for telling us', 'We’ll look at this letter within a day.'), fail),
+    },
+    {
+      text: `Block ${card.senderName}`,
+      style: 'destructive',
+      onPress: () =>
+        service
+          .blockSender(card.code)
+          .then(() => done(`${card.senderName} is blocked`, `You won’t get letters from ${card.senderName} any more, and theirs are gone from your box.`), fail),
+    },
+    { text: 'Cancel', style: 'cancel' },
+  ]);
+}
