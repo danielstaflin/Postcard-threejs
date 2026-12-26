@@ -244,7 +244,8 @@ const styles = StyleSheet.create({
   photo: { width: '100%', borderRadius: radius.sm, backgroundColor: colors.bg2 },
   pair: { flexDirection: 'row', gap: 10 },
   half: { flex: 1, aspectRatio: 1 },
-  words: { fontSize: 22, lineHeight: 31, paddingHorizontal: 4, paddingVertical: 4, minHeight: 44, textAlignVertical: 'top' },
+  // Room on the right so the × never sits over the words.
+  words: { fontSize: 22, lineHeight: 31, paddingLeft: 4, paddingRight: 34, paddingVertical: 4, minHeight: 44, textAlignVertical: 'top' },
   remove: {
     position: 'absolute',
     top: -6,

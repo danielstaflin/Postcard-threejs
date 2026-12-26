@@ -23,6 +23,10 @@ export type SceneCard = {
   from: string;
   to: string;
   src?: string;
+  /** The story's first photo, for the back of the card. Empty when the story has none. */
+  backSrc?: string;
+  /** Postmark: day and month, year. */
+  postmark?: [string, string];
   line: string;
   msg: string;
   count: number;
@@ -33,7 +37,7 @@ export type ScenePlay = { type: 'postcard-play'; mode: SceneMode; card: SceneCar
 
 export function toSceneCard(
   card: SealedCard & { front?: ImageRef; story?: StoryBlock[] },
-  opts: { now?: Date; frontSrc?: string } = {},
+  opts: { now?: Date; frontSrc?: string; backSrc?: string } = {},
 ): SceneCard {
   const now = opts.now ?? new Date();
   const env = envelopes[card.look.envelope];
@@ -57,6 +61,8 @@ export function toSceneCard(
     from: card.senderName,
     to: card.recipientLabel,
     src: opts.frontSrc ?? card.front?.uri,
+    backSrc: opts.backSrc ?? (firstPhoto(story)?.uri || ''),
+    postmark: postmark(card.sentAt),
     line: '',
     msg: firstText ?? 'There’s more inside.',
     count: photos || 1,
@@ -75,4 +81,19 @@ export function parseSceneEvent(raw: unknown): SceneEvent | null {
   }
   if (d && typeof d === 'object' && (d as { type?: unknown }).type === 'postcard-scene') return d as SceneEvent;
   return null;
+}
+
+/** The first photo inside the story, if any. */
+export function firstPhoto(story: StoryBlock[]): ImageRef | undefined {
+  for (const b of story) {
+    if (b.kind === 'photo') return b.image;
+    if (b.kind === 'photoPair') return b.left;
+  }
+  return undefined;
+}
+
+function postmark(iso: string): [string, string] {
+  const d = new Date(iso);
+  const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  return [`${d.getDate()} ${months[d.getMonth()]}`, String(d.getFullYear())];
 }

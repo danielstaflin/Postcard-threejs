@@ -3,7 +3,8 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import type { ImageRef } from '@/data/types';
+import type { ImageRef, StoryBlock } from '@/data/types';
+import { firstPhoto } from '@/scene/protocol';
 
 /** Longest side we keep. Big enough for full screen, small enough to send quickly. */
 const MAX_SIDE = 2048;
@@ -73,4 +74,11 @@ export async function pickPaperPhoto(from: 'camera' | 'library'): Promise<string
   const a = res.assets[0];
   const out = await shrink(a.uri, a.width, a.height, 1600, true);
   return `data:image/jpeg;base64,${out.base64}`;
+}
+
+/** The front photo and the story's first photo, both ready for the 3D scene. */
+export async function sceneImages(front: ImageRef, story: StoryBlock[]): Promise<{ frontSrc: string; backSrc: string }> {
+  const first = firstPhoto(story);
+  const [frontSrc, backSrc] = await Promise.all([forScene(front), first ? forScene(first).catch(() => '') : Promise.resolve('')]);
+  return { frontSrc, backSrc };
 }

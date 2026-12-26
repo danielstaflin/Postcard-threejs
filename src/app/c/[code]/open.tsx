@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TopBar } from '@/components/TopBar';
 import { service } from '@/data';
-import { forScene } from '@/lib/photos';
+import { sceneImages } from '@/lib/photos';
 import { DoveScene } from '@/scene/DoveScene';
 import { toSceneCard, type SceneCard, type SceneEvent } from '@/scene/protocol';
 import { colors } from '@/theme/tokens';
@@ -19,7 +19,7 @@ export default function OpenCardScreen() {
   useEffect(() => {
     service.open(code).then(async (c) => {
       if (!c) return router.replace({ pathname: '/c/[code]', params: { code } });
-      setCard(toSceneCard(c, { frontSrc: await forScene(c.front) }));
+      setCard(toSceneCard(c, await sceneImages(c.front, c.story)));
     });
   }, [code]);
 

@@ -39,7 +39,6 @@ export function StoryScroll({ front, story, look, from, to, onPhoto }: Props) {
   return (
     <View style={[styles.paper, { backgroundColor: paper.color }]}>
       <PaperLines paper={look.paper} ink={ink} />
-      {photo(front, 'front', undefined, true)}
       {story.map((b, i) => {
         switch (b.kind) {
           case 'text':

@@ -313,10 +313,10 @@ function cardBack(){return canv(1500,1120,(x,w,h)=>{x.fillStyle='#FBF7EF';x.fill
  const sx=w-250,sy=60,sw=160,sh=190;x.save();x.shadowColor='rgba(0,0,0,.15)';x.shadowBlur=8;x.fillStyle='#fff';x.fillRect(sx,sy,sw,sh);x.restore();
  x.fillStyle='#FBF7EF';for(let i=0;i<=sw;i+=20){x.beginPath();x.arc(sx+i,sy,6,0,PI*2);x.arc(sx+i,sy+sh,6,0,PI*2);x.fill()}for(let i=0;i<=sh;i+=19){x.beginPath();x.arc(sx,sy+i,6,0,PI*2);x.arc(sx+sw,sy+i,6,0,PI*2);x.fill()}
  if(IMG.jam)cover(x,IMG.jam,sx+16,sy+16,sw-32,sh-58,.4,.5);x.fillStyle='#B5532F';x.font="600 22px Figtree";x.fillText('Postling',sx+16,sy+sh-18);
- x.save();x.translate(sx-30,sy+150);x.rotate(-.18);x.strokeStyle='rgba(42,38,35,.45)';x.lineWidth=4;x.beginPath();x.arc(0,0,64,0,PI*2);x.stroke();x.fillStyle='rgba(42,38,35,.5)';x.font="600 20px Figtree";x.textAlign='center';x.fillText('15 DEC',0,-2);x.fillText('2026',0,22);x.restore();
+ x.save();x.translate(sx-30,sy+150);x.rotate(-.18);x.strokeStyle='rgba(42,38,35,.45)';x.lineWidth=4;x.beginPath();x.arc(0,0,64,0,PI*2);x.stroke();x.fillStyle='rgba(42,38,35,.5)';x.font="600 20px Figtree";x.textAlign='center';x.fillText(STORY.pmDay||'15 DEC',0,-2);x.fillText(STORY.pmYear||'2026',0,22);x.restore();
  x.fillStyle='#2A2623';x.font="68px 'Young Serif'";const y=wrapText(x,STORY.msg,m,m+130,w-m-340,88);
  // first photo of the story, running off the bottom edge
- const py=y+70;if(IMG.front){x.save();rr(x,m,py,w-2*m,h-py+40,28);x.clip();cover(x,IMG.front,m,py,w-2*m,h-py+40,STORY.fx,.35);x.restore()}
+ const bk=IMG.back===undefined?IMG.jam:IMG.back;const py=y+70;if(bk){x.save();rr(x,m,py,w-2*m,h-py+40,28);x.clip();cover(x,bk,m,py,w-2*m,h-py+40,.5,.35);x.restore()}
  const g=x.createLinearGradient(0,h-210,0,h);g.addColorStop(0,'rgba(251,247,239,0)');g.addColorStop(1,'rgba(251,247,239,.95)');x.fillStyle=g;x.fillRect(0,h-210,w,210);
  x.fillStyle='#2A2623';rr(x,w/2-170,h-118,340,74,37);x.fill();x.fillStyle='#FBF7EF';x.font="600 32px Figtree";x.textAlign='center';x.fillText('Swipe up to read',w/2,h-70);x.textAlign='left';
  grain(x,w,h,8,9)})}
@@ -969,6 +969,9 @@ async function applyCard(c){
  Object.assign(STORY,{from:c.from||STORY.from,to:c.to||STORY.to,line:c.line??STORY.line,msg:c.msg||STORY.msg,count:c.count||STORY.count,when:c.when||STORY.when,at:c.at||null});
  if(c.pos){const m=/^(\d+)%/.exec(c.pos);if(m)STORY.fx=+m[1]/100}
  if(c.src){await new Promise(r=>{const i=new Image();i.onload=()=>{IMG.front=i;r()};i.onerror=r;i.src=c.src})}
+ // the back shows the story's own first photo, never the front again
+ if('backSrc' in c){IMG.back=null;if(c.backSrc)await new Promise(r=>{const i=new Image();i.onload=()=>{IMG.back=i;r()};i.onerror=r;i.src=c.backSrc})}
+ if(c.postmark){STORY.pmDay=c.postmark[0];STORY.pmYear=c.postmark[1]}
  const mats=card.children[0].material;mats[4].map.dispose();mats[4].map=cardFront();mats[4].needsUpdate=true;mats[5].map.dispose();mats[5].map=cardBack();mats[5].needsUpdate=true;
  if(c.look)Object.assign(LOOK,c.look);if(c.sealTime)STORY.sealTime=c.sealTime;
  envTexs().forEach((t,i)=>{const m=env.mats[i];m.map.dispose();m.map=t;m.needsUpdate=true});

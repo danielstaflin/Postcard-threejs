@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TopBar } from '@/components/TopBar';
 import { resolveArrival, service } from '@/data';
-import { forScene } from '@/lib/photos';
+import { sceneImages } from '@/lib/photos';
 import { DoveScene } from '@/scene/DoveScene';
 import { toSceneCard, type SceneCard, type SceneEvent } from '@/scene/protocol';
 import { useDraft } from '@/state/draft';
@@ -23,7 +23,7 @@ export default function Send() {
       return;
     }
     const arrivesAt = resolveArrival(draft.arrival);
-    forScene(draft.front).then((frontSrc) =>
+    sceneImages(draft.front, draft.story).then((imgs) =>
       setCard(
         toSceneCard(
           {
@@ -39,7 +39,7 @@ export default function Send() {
             front: draft.front!,
             story: draft.story,
           },
-          { frontSrc },
+          imgs,
         ),
       ),
     );

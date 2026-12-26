@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -112,6 +112,12 @@ export default function Write() {
         ? 'a front photo'
         : null;
 
+  // Each step starts at the top, so the envelope is in view when you dress it.
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    scroller.current?.scrollTo({ y: 0, animated: false });
+  }, [step]);
+
   const next = () => {
     if (step === 'card') {
       if (!cardReady) {
@@ -137,7 +143,7 @@ export default function Write() {
       <TopBar title="Write a card" close={step === 'card'} onBack={step === 'card' ? undefined : () => setStep(step === 'send' ? 'look' : 'card')} />
       <Steps current={step} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroller} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
           {step === 'card' && (
             <>
               {/* The address, written on a strip of the envelope */}

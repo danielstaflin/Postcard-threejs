@@ -9,7 +9,7 @@ import { StoryScroll } from '@/components/StoryScroll';
 import { TopBar } from '@/components/TopBar';
 import { nextMorning, type ImageRef } from '@/data';
 import { sampleLetter } from '@/data/mock';
-import { forScene } from '@/lib/photos';
+import { sceneImages } from '@/lib/photos';
 import { DoveScene } from '@/scene/DoveScene';
 import { toSceneCard, type SceneEvent, type SceneMode } from '@/scene/protocol';
 import { colors, fonts } from '@/theme/tokens';
@@ -25,19 +25,19 @@ export default function SceneCheck() {
   const [fps, setFps] = useState<{ fps: number; worst: number; low: number } | null>(null);
   const [viewing, setViewing] = useState<ImageRef | null>(null);
   const [letter] = useState(sampleLetter);
-  const [frontSrc, setFrontSrc] = useState<string | undefined>();
+  const [imgs, setImgs] = useState<{ frontSrc: string; backSrc: string } | undefined>();
 
   useEffect(() => {
-    forScene(letter.front).then(setFrontSrc);
+    sceneImages(letter.front, letter.story).then(setImgs);
   }, [letter]);
 
   const card = useMemo(
     () =>
       toSceneCard(
         mode === 'open' ? letter : { ...letter, mine: true, senderName: 'Daniel', recipientLabel: 'Grandma', arrivesAt: nextMorning().toISOString() },
-        { frontSrc },
+        imgs,
       ),
-    [mode, letter, frontSrc],
+    [mode, letter, imgs],
   );
 
   const onEvent = (e: SceneEvent) => {
