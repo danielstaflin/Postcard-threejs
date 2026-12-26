@@ -1,0 +1,5 @@
+Postling has no sign-in. To try sending: tap Write a card, add a front photo, tap Next twice, choose "In 2 minutes" and tap Seal it. Press and hold the wax to seal; the dove takes the letter. You can share the link with yourself.
+
+To try receiving: open this test letter link on the device, which lands right away: TEST_LINK. Tap the dove scene to pull the flap, crack the seal, pull the card out and turn it over.
+
+Report, block and data deletion are at the bottom of a received letter and under About and privacy on the home screen.
