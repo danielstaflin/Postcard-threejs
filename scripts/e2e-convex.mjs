@@ -80,12 +80,17 @@ await client.mutation(api.safety.deleteMe, { key: A });
 check((await client.query(api.cards.sealed, { code })) === null, 'delete my data removes the sender’s letters');
 
 // The same journey in a browser, with a cookie instead of a device key.
+// A has just deleted everything, so this letter needs its own sender and photo.
+const D = key();
+const photoUrl = await client.mutation(api.users.uploadUrl, { key: D });
+const again = await (await fetch(photoUrl, { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: png })).json();
+const webPhoto = { storageId: again.storageId, width: 1, height: 1 };
 const web = await client.mutation(api.cards.send, {
-  key: A,
+  key: D,
   senderName: 'Test sender',
   recipientLabel: 'Test friend',
   look,
-  front: image,
+  front: webPhoto,
   story: [{ kind: 'text', text: 'Hello in the browser.' }],
   arrivesAt: Date.now(),
 });
@@ -95,7 +100,7 @@ const post = (what, cookie) =>
 const html = await fetch(letterUrl).then((r) => r.text());
 const script = /src="([^"]+letter\.js)"/.exec(html)?.[1];
 const js = script && (await fetch(site + script));
-check(js?.ok && js.headers.get('cache-control')?.includes('immutable'), `letter page script loads (${js?.headers.get('content-encoding') ?? 'not compressed'})`);
+check(js?.ok && js.headers.get('cache-control')?.includes('max-age=31536000'), `letter page script loads (${js?.headers.get('content-encoding') ?? 'not compressed'})`);
 check(script && (await fetch(site + script.replace('letter.js', 'scene/three.min.js'))).ok, 'the dove scene loads');
 const claimed = await post('claim');
 const cookie = claimed.headers.get('set-cookie')?.split(';')[0];
@@ -108,6 +113,7 @@ check(inside?.story[0].text === 'Hello in the browser.', 'the browser reads the 
 check(inside && (await fetch(site + inside.front.uri, { headers: { cookie } })).headers.get('content-type') === 'image/png', 'and its photo');
 check((await fetch(`${letterUrl}/letter`)).status === 403, 'without the cookie the letter stays shut');
 check(((await (await post('push-key', cookie)).json()).key ?? '').length > 80, 'browser notifications are set up');
+await client.mutation(api.safety.deleteMe, { key: D });
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
 process.exit(failed ? 1 : 0);
