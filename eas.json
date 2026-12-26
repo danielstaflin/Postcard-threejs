@@ -1,0 +1,39 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_CONVEX_URL": "https://limitless-canary-778.eu-west-1.convex.cloud"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_CONVEX_URL": "https://limitless-canary-778.eu-west-1.convex.cloud"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_CONVEX_URL": "https://limitless-canary-778.eu-west-1.convex.cloud"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appName": "Postling: Letters by Dove",
+        "language": "en-US",
+        "sku": "postling"
+      }
+    }
+  }
+}

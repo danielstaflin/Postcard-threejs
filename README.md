@@ -1,56 +1,65 @@
-# Welcome to your Expo app 👋
+# Postling
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Slow, private postcards. One photo on the front, a story on the back, sealed
+and carried by a dove, arriving when the sender chose.
 
-## Get started
+The build plan is the [Postling v1 build plan](https://claude.ai/artifact/BUkkFxrKUa97HHVqtoMGkk).
+This repository is v1, built from scratch (nothing is carried over from the
+old Postcard app).
 
-1. Install dependencies
+## Run it
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```sh
+npm install
+npx expo start          # then press i, a or w
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+The app runs on sample data unless `EXPO_PUBLIC_CONVEX_URL` is set (see `.env.example`); EAS builds set it in `eas.json`. Deploy the backend with `npx convex deploy` (or `npx convex dev` while working on it).
+Native modules (WebView, haptics, SQLite) need a development build rather
+than Expo Go: `npx eas-cli@latest build --profile development`.
 
-### Other setup steps
+Checks: `npm run typecheck` and `npm run lint`.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Layout
 
-## Learn more
+| Path | What |
+| --- | --- |
+| `src/app/` | Screens (Expo Router). `c/[code]` is where a card link lands, in the app and on the web. `dev/scene` is the frame-rate check for the 3D scene. |
+| `src/data/` | The one seam between screens and the backend (`service.ts`), its mock, and the card types. |
+| `src/scene/` | The seal / send / open scene: a WebView on phones, an iframe on the web, and the message protocol between app and scene. |
+| `src/theme/` | Ochre & rust tokens, and the curated sets a sender can pick for their letter. |
+| `public/scene/` | The Three.js scene from the prototype. The web card serves it as a page; the app packs it into one file with `npm run scene:build` (run that after editing the scene). |
+| `convex/` | The backend on Convex: cards, photos in file storage, the claim that locks a link to one phone, delivery scheduled at the arrival time, push through Expo, and the page a card link opens (`http.ts`). Each phone is identified by a random device key kept in secure storage until email sign-in exists. |
 
-To learn more about developing your project with Expo, look at the following resources:
+## Milestones
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+1. **Foundations** (this): app shell, look, logo and icon, backend schema, scene in the app. Gate: the scene runs smoothly on a cheap Android phone.
+2. Make a card: front photo, story scroll, handwriting lift, customisation.
+3. Send: upload, arrival time, seal and dove, share link.
+4. Receive in the app: claim, waiting route with the dove, delivery push, open, full-screen photos.
+5. Web card for people without the app.
+6. Box and test builds for 10 to 15 testers.
 
-## Join the community
+## The week 1 gate
 
-Join our community of developers creating universal apps.
+Install a development build on a cheap Android phone and an iPhone, open
+**Test the dove scene** on the home screen, and play both moments. The meter
+shows frames per second and the slowest frame. Aim for about 60 fps, with no
+frame slower than about 50 ms during the seal press and the flight. If the
+Android phone can't hold that, the scene moves to a native renderer before
+milestone 2.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Not decided yet
+
+- The domain and store name wait on the Postling trademark and domain check.
+  The link base is a setting (`EXPO_PUBLIC_LINK_BASE`), and the bundle id
+  `app.postling` is a placeholder until then.
+
+## Letters in the browser
+
+A card's link opens the whole letter in any browser: `web/letter` (the page), served by `convex/letterPage.ts` with the dove scene from `public/scene`. After editing either, run `npm run letter:build` and deploy Convex.
+
+- Tapping "It's for me" locks the letter to that browser with an HttpOnly cookie. Looking at the link locks nothing.
+- The recipient's private link (`/c/<code>#<pass>`) opens it on their other devices or in the app. The sender can let the plain link work once more (`cards.release`).
+- When it lands they get a browser notification where that works, and a calendar alert everywhere else (iPhones).
+- `npm test` covers who may read what.
