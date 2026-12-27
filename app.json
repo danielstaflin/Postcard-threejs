@@ -51,14 +51,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Postling uses your photos so you can put them on your cards.",
+          "photosPermission": "Postling uses your photos and videos so you can put them on your cards.",
           "cameraPermission": "Postling uses the camera so you can photograph your handwriting for a card."
         }
       ],
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "Postling saves photos from cards you receive.",
+          "savePhotosPermission": "Postling saves photos and videos from cards you receive.",
           "isAccessMediaLocationEnabled": false
         }
       ],
@@ -69,7 +69,8 @@
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#C8922E"
         }
-      ]
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

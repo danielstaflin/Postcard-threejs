@@ -9,14 +9,16 @@ import { LinkAgain } from '@/components/LinkAgain';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { StoryScroll } from '@/components/StoryScroll';
 import { TopBar } from '@/components/TopBar';
-import { service, type ImageRef, type OpenCard } from '@/data';
+import { VideoViewer } from '@/components/VideoViewer';
+import { service, type ImageRef, type OpenCard, type VideoRef } from '@/data';
 import { colors, fonts } from '@/theme/tokens';
 
-/** The story on the back, as one scroll. Photos open full screen. */
+/** The story on the back, as one scroll. Photos and videos open full screen. */
 export default function Read() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const [card, setCard] = useState<OpenCard | null>(null);
   const [viewing, setViewing] = useState<ImageRef | null>(null);
+  const [playing, setPlaying] = useState<VideoRef | null>(null);
 
   useEffect(() => {
     service.open(code).then(setCard);
@@ -35,7 +37,7 @@ export default function Read() {
     <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
       <TopBar title={mine ? `To ${card.recipientLabel}` : `From ${card.senderName}`} />
       <ScrollView contentContainerStyle={styles.page}>
-        <StoryScroll front={card.front} story={card.story} look={card.look} from={card.senderName} to={card.recipientLabel} onPhoto={setViewing} />
+        <StoryScroll front={card.front} story={card.story} look={card.look} from={card.senderName} to={card.recipientLabel} onPhoto={setViewing} onVideo={setPlaying} />
         {mine ? (
           <Text style={styles.note}>{card.heartedAt ? `${card.recipientLabel} sent you a heart.` : ' '}</Text>
         ) : card.heartedAt ? (
@@ -51,6 +53,7 @@ export default function Read() {
         )}
       </ScrollView>
       <PhotoViewer image={viewing} onClose={() => setViewing(null)} />
+      <VideoViewer video={playing} onClose={() => setPlaying(null)} />
     </SafeAreaView>
   );
 }

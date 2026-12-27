@@ -3,22 +3,24 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import type { ImageRef, StoryBlock } from '@/data/types';
+import type { ImageRef, StoryBlock, VideoRef } from '@/data/types';
 import { inks, papers, storyTypes, type LetterLook } from '@/theme/letterLook';
 import { PaperLines } from './PaperLines';
+import { VideoStill } from './VideoStill';
 import { colors, fonts, radius } from '@/theme/tokens';
 
-export type AddKind = 'words' | 'photos' | 'handwriting';
+export type AddKind = 'words' | 'photos' | 'video' | 'handwriting';
 
 type Props = {
   story: StoryBlock[];
-  /** Photos picked but still being prepared: placeholders at this spot. */
-  pending?: { at: number; count: number } | null;
+  /** Photos or a video picked but still being prepared: placeholders at this spot. */
+  pending?: { at: number; count: number; video?: boolean } | null;
   look: LetterLook;
   senderName: string;
   onChange: (story: StoryBlock[]) => void;
-  /** Words are added right here; photos and handwriting need a picker, so the screen handles them. */
+  /** Words are added right here; the rest needs a picker, so the screen handles it. */
   onAdd: (kind: Exclude<AddKind, 'words'>, at: number) => void;
+  onPlay: (video: VideoRef) => void;
 };
 
 /**
@@ -26,7 +28,7 @@ type Props = {
  * photos straight, and a small "+" between pieces to add more right there.
  * What you see here is what they'll scroll through.
  */
-export function CardBackEditor({ story, pending, look, senderName, onChange, onAdd }: Props) {
+export function CardBackEditor({ story, pending, look, senderName, onChange, onAdd, onPlay }: Props) {
   const paper = papers[look.paper];
   const ink = paper.dark ? inks[look.ink].onNight : inks[look.ink].color;
   const type = storyTypes[look.storyType] ?? storyTypes.serif;
@@ -79,14 +81,14 @@ export function CardBackEditor({ story, pending, look, senderName, onChange, onA
 
   const placeholders = (at: number) =>
     pending && pending.at === at ? (
-      <View style={styles.pending} accessibilityLabel={`Getting ${pending.count} photos ready`}>
+      <View style={styles.pending} accessibilityLabel={pending.video ? 'Getting your video ready' : `Getting ${pending.count} photos ready`}>
         {Array.from({ length: Math.min(pending.count, 3) }, (_, k) => (
           <View key={k} style={styles.pendingBox}>
             <ActivityIndicator color={ink} />
           </View>
         ))}
         <Text style={[styles.pendingText, { color: ink }]}>
-          Getting {pending.count === 1 ? 'your photo' : `${pending.count} photos`} ready…
+          Getting {pending.video ? 'your video' : pending.count === 1 ? 'your photo' : `${pending.count} photos`} ready…
         </Text>
       </View>
     ) : null;
@@ -128,6 +130,8 @@ export function CardBackEditor({ story, pending, look, senderName, onChange, onA
                 contentFit="contain"
                 accessibilityLabel="Your handwriting"
               />
+            ) : b.kind === 'video' ? (
+              <VideoStill video={b.video} />
             ) : b.kind === 'photoPair' ? (
               <View style={styles.pair}>
                 {img(b.left, styles.half)}
@@ -155,6 +159,8 @@ export function CardBackEditor({ story, pending, look, senderName, onChange, onA
                 </>
               ) : b.kind === 'photo' && story[i + 1]?.kind === 'photo' ? (
                 <Tool label="Pair with next" onPress={() => pairWithNext(i)} />
+              ) : b.kind === 'video' ? (
+                <Tool label="Play" onPress={() => onPlay(b.video)} />
               ) : null}
               <Tool label="Remove" onPress={() => remove(i)} danger />
             </View>
@@ -168,7 +174,7 @@ export function CardBackEditor({ story, pending, look, senderName, onChange, onA
   );
 }
 
-/** A quiet "+" that opens into the three things you can put on the back. */
+/** A quiet "+" that opens into the things you can put on the back. */
 function Inserter({ open, onToggle, onPick, ink, empty }: { open: boolean; onToggle: () => void; onPick: (k: AddKind) => void; ink: string; empty: boolean }) {
   if (open || empty) {
     return (
@@ -177,6 +183,7 @@ function Inserter({ open, onToggle, onPick, ink, empty }: { open: boolean; onTog
         <View style={styles.chips}>
           <Chip label="Words" onPress={() => onPick('words')} />
           <Chip label="Photos" onPress={() => onPick('photos')} />
+          <Chip label="Video" onPress={() => onPick('video')} />
           <Chip label="Handwriting" onPress={() => onPick('handwriting')} />
         </View>
       </View>

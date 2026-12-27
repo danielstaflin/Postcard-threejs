@@ -1,6 +1,6 @@
 import { internal } from './_generated/api';
-import type { Id } from './_generated/dataModel';
 import { httpAction, type ActionCtx } from './_generated/server';
+import { imagesOf, videosOf } from './letter';
 import { assetVersion, assets } from './letterAssets.generated';
 
 /**
@@ -58,6 +58,8 @@ export const get = httpAction(async (ctx, req) => {
       return letter(ctx, code, key);
     case 'photo':
       return photo(ctx, req, code, key, which);
+    case 'video':
+      return video(ctx, req, code, key, which);
     case 'landing.ics':
       return calendar(ctx, req, code, key);
     default:
@@ -147,29 +149,25 @@ function page(req: Request, view: View | null, key: string | null) {
       ...PAGE_HEADERS,
       'content-type': 'text/html; charset=utf-8',
       'content-security-policy':
-        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' https://*.convex.cloud; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
       // Every visit pushes the cookie's end date out again.
       ...(key ? { 'set-cookie': setKey(key) } : {}),
     },
   });
 }
 
-type Img = { storageId: Id<'_storage'>; width: number; height: number };
-
-/** All the letter's images in reading order; the page asks for them by number, never by file address. */
-function imagesOf(l: { front: Img; story: ({ kind: string } & Record<string, unknown>)[] }): Img[] {
-  return [l.front, ...l.story.flatMap((b) => [b.image, b.left, b.right].filter((x): x is Img => !!x))];
-}
-
+/** Pictures and videos are asked for by number, in reading order, never by file address. */
 async function letter(ctx: ActionCtx, code: string, key: string | null) {
   const l = await ctx.runQuery(internal.web.letter, { code, key });
   if (!l) return gone();
   let n = 0;
-  const src = (i: Img) => ({ uri: `/c/${code}/photo/${n++}`, width: i.width, height: i.height });
+  let m = 0;
+  const src = (i: { width: number; height: number }) => ({ uri: `/c/${code}/photo/${n++}`, width: i.width, height: i.height });
   const front = src(l.front);
   const story = l.story.map((b) => {
     if (b.kind === 'text') return b;
     if (b.kind === 'photoPair') return { kind: b.kind, left: src(b.left), right: src(b.right) };
+    if (b.kind === 'video') return { kind: b.kind, video: { uri: `/c/${code}/video/${m++}`, poster: src(b.video.poster), seconds: b.video.seconds } };
     return { kind: b.kind, image: src(b.image) };
   });
   return json({ front, story, heartedAt: l.heartedAt });
@@ -190,6 +188,28 @@ async function photo(ctx: ActionCtx, req: Request, code: string, key: string | n
       'cache-control': 'private, max-age=86400',
       ...(save ? { 'content-disposition': `attachment; filename="postling-${code}-${which}.${type === 'image/png' ? 'png' : 'jpg'}"` } : {}),
     },
+  });
+}
+
+/**
+ * Playing goes to file storage, which can send a video piece by piece: iPhones
+ * won't play one that arrives any other way. Saving comes from here, as a download.
+ */
+async function video(ctx: ActionCtx, req: Request, code: string, key: string | null, which: string) {
+  const l = await ctx.runQuery(internal.web.letter, { code, key });
+  const file = l && /^\d{1,2}$/.test(which) ? videosOf(l)[Number(which)] : undefined;
+  if (!file) return gone();
+  if (!new URL(req.url).searchParams.has('save')) {
+    const url = await ctx.storage.getUrl(file.storageId);
+    return url ? new Response(null, { status: 302, headers: { ...PAGE_HEADERS, location: url } }) : gone();
+  }
+  const blob = await ctx.storage.get(file.storageId);
+  if (!blob) return gone();
+  // Uploaded by a sender: only ever hand it over as a video.
+  const type = /^video\/(mp4|webm|3gpp)$/.test(blob.type) ? blob.type : 'video/mp4';
+  const ext = { 'video/webm': 'webm', 'video/3gpp': '3gp' }[type] ?? 'mp4';
+  return new Response(blob, {
+    headers: { ...PAGE_HEADERS, 'content-type': type, 'content-disposition': `attachment; filename="postling-${code}-video-${which}.${ext}"` },
   });
 }
 

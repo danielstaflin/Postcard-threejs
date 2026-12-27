@@ -11,8 +11,10 @@ import { EnvelopePreview } from '@/components/EnvelopePreview';
 import { FrontCaption } from '@/components/FrontCaption';
 import { LookSwatch } from '@/components/LookSwatch';
 import { TopBar } from '@/components/TopBar';
-import { arrivalWords, nextMorning, service, type ArrivalChoice, type StoryBlock } from '@/data';
+import { VideoViewer } from '@/components/VideoViewer';
+import { arrivalWords, nextMorning, service, type ArrivalChoice, type StoryBlock, type VideoRef } from '@/data';
 import { pickPhotos } from '@/lib/photos';
+import { MAX_VIDEOS, pickVideo, videoCount, VideoProblem } from '@/lib/video';
 import { useDraft } from '@/state/draft';
 import { envelopePatterns, envelopes, inks, papers, sealMarks, seals, storyTypes, type LetterLook } from '@/theme/letterLook';
 import { colors, fonts, radius } from '@/theme/tokens';
@@ -64,8 +66,9 @@ export default function Write() {
   const [side, setSide] = useState<'front' | 'back'>('front');
   const [part, setPart] = useState<Part>('envelope');
   const [arrivalKey, setArrivalKey] = useState('morning');
-  // Photos picked but still being prepared, shown as placeholders right where they'll go.
-  const [pending, setPending] = useState<{ at: number; count: number } | null>(null);
+  // Photos or a video picked but still being prepared, shown as placeholders right where they'll go.
+  const [pending, setPending] = useState<{ at: number; count: number; video?: boolean } | null>(null);
+  const [playing, setPlaying] = useState<VideoRef | null>(null);
   const [frontLoading, setFrontLoading] = useState(false);
 
   // Sign with the name used last time.
@@ -92,6 +95,21 @@ export default function Write() {
       update((d) => ({ story: [...d.story.slice(0, at), ...blocks, ...d.story.slice(at)] }));
     } catch {
       Alert.alert('Couldn’t add those photos', 'Please try again.');
+    } finally {
+      setPending(null);
+    }
+  };
+
+  const addVideo = async (at: number) => {
+    if (videoCount(draft.story) >= MAX_VIDEOS) {
+      Alert.alert('That’s plenty of film', `A card holds up to ${MAX_VIDEOS} videos. Remove one to add another.`);
+      return;
+    }
+    try {
+      const video = await pickVideo(() => setPending({ at, count: 1, video: true }));
+      if (video) update((d) => ({ story: [...d.story.slice(0, at), { kind: 'video', video }, ...d.story.slice(at)] }));
+    } catch (e) {
+      Alert.alert('Couldn’t add that video', e instanceof VideoProblem ? e.message : 'Please try again, or pick another one.');
     } finally {
       setPending(null);
     }
@@ -222,8 +240,9 @@ export default function Write() {
                   look={draft.look}
                   senderName={draft.senderName}
                   onChange={(story) => update({ story })}
+                  onPlay={setPlaying}
                   onAdd={(kind, at) =>
-                    kind === 'photos' ? addPhotos(at) : router.push({ pathname: '/handwriting', params: { at: String(at) } })
+                    kind === 'photos' ? addPhotos(at) : kind === 'video' ? addVideo(at) : router.push({ pathname: '/handwriting', params: { at: String(at) } })
                   }
                 />
               )}
@@ -299,6 +318,7 @@ export default function Write() {
           <Button label={step === 'card' ? 'Next: make it yours' : 'Next: when it lands'} tone="ink" onPress={next} />
         )}
       </View>
+      <VideoViewer video={playing} onClose={() => setPlaying(null)} canSave={false} />
     </SafeAreaView>
   );
 }

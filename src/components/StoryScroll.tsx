@@ -1,10 +1,12 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { ImageRef, StoryBlock } from '@/data/types';
+import type { ImageRef, StoryBlock, VideoRef } from '@/data/types';
+import { videoLength } from '@/lib/videoLength';
 import { inks, papers, storyTypes, type LetterLook } from '@/theme/letterLook';
 import { FrontCaption } from './FrontCaption';
 import { PaperLines } from './PaperLines';
+import { VideoStill } from './VideoStill';
 import { colors, radius } from '@/theme/tokens';
 
 
@@ -15,10 +17,11 @@ type Props = {
   from?: string;
   to?: string;
   onPhoto?: (image: ImageRef) => void;
+  onVideo?: (video: VideoRef) => void;
 };
 
 /** The back of the card: one straight scroll of photos and words on the chosen paper. */
-export function StoryScroll({ front, story, look, from, to, onPhoto }: Props) {
+export function StoryScroll({ front, story, look, from, to, onPhoto, onVideo }: Props) {
   const paper = papers[look.paper];
   const ink = paper.dark ? inks[look.ink].onNight : inks[look.ink].color;
   const type = storyTypes[look.storyType] ?? storyTypes.serif;
@@ -61,6 +64,12 @@ export function StoryScroll({ front, story, look, from, to, onPhoto }: Props) {
             );
           case 'photo':
             return photo(b.image, `p${i}`);
+          case 'video':
+            return (
+              <Pressable key={i} onPress={() => onVideo?.(b.video)} accessibilityRole="button" accessibilityLabel={`Play the video, ${videoLength(b.video.seconds)}`}>
+                <VideoStill video={b.video} />
+              </Pressable>
+            );
           case 'photoPair':
             return (
               <View key={i} style={styles.pair}>

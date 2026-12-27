@@ -1,5 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
+import { videoType } from './videoType';
+
 /**
  * Uploads one local image (a file, or a data URI such as lifted handwriting)
  * to a Convex upload URL and returns its storage id.
@@ -23,7 +25,20 @@ export async function uploadImage(uri: string, uploadUrl: string): Promise<strin
     file = new File(uri);
     if (uri.toLowerCase().endsWith('.png')) mimeType = 'image/png';
   }
-  const res = await file.upload(uploadUrl, { httpMethod: 'POST', headers: { 'Content-Type': mimeType } });
+  return post(file, uploadUrl, mimeType);
+}
+
+/** Uploads one local video file and returns its storage id. */
+export function uploadVideo(uri: string, uploadUrl: string, onProgress: (progress: number) => void): Promise<string> {
+  return post(new File(uri), uploadUrl, videoType(uri), onProgress);
+}
+
+async function post(file: File, uploadUrl: string, mimeType: string, onProgress?: (progress: number) => void): Promise<string> {
+  const res = await file.upload(uploadUrl, {
+    httpMethod: 'POST',
+    headers: { 'Content-Type': mimeType },
+    onProgress: onProgress && (({ bytesSent, totalBytes }) => totalBytes > 0 && onProgress(Math.min(1, bytesSent / totalBytes))),
+  });
   if (res.status < 200 || res.status >= 300) throw new Error(`Upload failed (${res.status})`);
   return (JSON.parse(res.body) as { storageId: string }).storageId;
 }

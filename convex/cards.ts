@@ -2,7 +2,7 @@ import { ConvexError, v, type Infer } from 'convex/values';
 
 import { internal } from './_generated/api';
 import { mutation, query, type QueryCtx } from './_generated/server';
-import { accessCards, byCode, claimCard, isRecipient, mayRead, redeemPass, releaseCard, sealedView } from './letter';
+import { accessCards, byCode, claimCard, isRecipient, MAX_VIDEO_BYTES, MAX_VIDEOS, mayRead, redeemPass, releaseCard, sealedView, videosOf } from './letter';
 import { ensureMe, findMe } from './me';
 import { vBlock, vImage, vLook } from './schema';
 
@@ -18,8 +18,13 @@ async function imageUrl(ctx: QueryCtx, img: Infer<typeof vImage>) {
   return { uri: (await ctx.storage.getUrl(img.storageId)) ?? '', width: img.width, height: img.height };
 }
 
-async function blockUrls(ctx: QueryCtx, b: Infer<typeof vBlock>) {
+async function blockUrls(ctx: QueryCtx, b: Infer<typeof vBlock>, videos: boolean) {
   switch (b.kind) {
+    case 'video': {
+      const poster = await imageUrl(ctx, b.video.poster);
+      if (!videos) return { kind: 'photo' as const, image: poster };
+      return { kind: b.kind, video: { uri: (await ctx.storage.getUrl(b.video.storageId)) ?? '', poster, seconds: b.video.seconds } };
+    }
     case 'text':
       return b;
     case 'photoPair':
@@ -45,6 +50,13 @@ export const send = mutation({
     const recipientLabel = a.recipientLabel.trim().slice(0, 40);
     if (!senderName || !recipientLabel) throw new ConvexError('Add your name and who it’s for');
     if (a.story.length > 60) throw new ConvexError('That story is too long');
+    const videos = videosOf(a);
+    if (videos.length > MAX_VIDEOS) throw new ConvexError(`A card holds up to ${MAX_VIDEOS} videos`);
+    for (const { storageId } of videos) {
+      const file = await ctx.db.system.get('_storage', storageId);
+      if (!file?.contentType?.startsWith('video/')) throw new ConvexError('That video didn’t arrive');
+      if (file.size > MAX_VIDEO_BYTES) throw new ConvexError('That video is too big');
+    }
     if (me.name !== senderName) await ctx.db.patch('users', me._id, { name: senderName });
 
     let code = newCode();
@@ -108,8 +120,9 @@ export const release = mutation({
 });
 
 export const open = query({
-  args: { key: v.string(), code: v.string() },
-  handler: async (ctx, { key, code }) => {
+  // Apps from before videos don't send `videos`; they get the still as a photo.
+  args: { key: v.string(), code: v.string(), videos: v.optional(v.boolean()) },
+  handler: async (ctx, { key, code, videos }) => {
     const c = await byCode(ctx, code);
     const me = await findMe(ctx, key);
     if (!c || !(await mayRead(ctx, c, me?._id))) return null;
@@ -117,7 +130,7 @@ export const open = query({
       ...sealedView(c, me!._id),
       id: c._id,
       front: await imageUrl(ctx, c.front),
-      story: await Promise.all(c.story.map((b) => blockUrls(ctx, b))),
+      story: await Promise.all(c.story.map((b) => blockUrls(ctx, b, !!videos))),
       openedAt: c.openedAt ?? null,
       heartedAt: c.heartedAt ?? null,
     };

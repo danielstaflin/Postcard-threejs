@@ -4,12 +4,19 @@ import { v } from 'convex/values';
 /** A photo or handwriting image in file storage. */
 export const vImage = v.object({ storageId: v.id('_storage'), width: v.number(), height: v.number() });
 
+/**
+ * A short video in file storage, with the still shown until it's played. The
+ * size is the still's, which is upright however the phone was held.
+ */
+export const vVideo = v.object({ storageId: v.id('_storage'), poster: vImage, seconds: v.number() });
+
 /** The back of the card is one scroll made of these blocks, in order. */
 export const vBlock = v.union(
   v.object({ kind: v.literal('photo'), image: vImage }),
   v.object({ kind: v.literal('photoPair'), left: vImage, right: vImage }),
   v.object({ kind: v.literal('text'), text: v.string() }),
   v.object({ kind: v.literal('handwriting'), image: vImage }),
+  v.object({ kind: v.literal('video'), video: vVideo }),
 );
 
 /** The sender's choices from the Ochre & rust sets (keys of src/theme/letterLook.ts). */

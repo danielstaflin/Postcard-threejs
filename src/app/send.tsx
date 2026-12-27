@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TopBar } from '@/components/TopBar';
@@ -9,13 +9,15 @@ import { sceneImages } from '@/lib/photos';
 import { DoveScene } from '@/scene/DoveScene';
 import { toSceneCard, type SceneCard, type SceneEvent } from '@/scene/protocol';
 import { useDraft } from '@/state/draft';
-import { colors } from '@/theme/tokens';
+import { colors, fonts, radius } from '@/theme/tokens';
 
 /** Seal it and hand it to the dove. When the dove lifts off, the card is sent. */
 export default function Send() {
   const { draft, reset } = useDraft();
   const [card, setCard] = useState<SceneCard | null>(null);
   const sending = useRef(false);
+  // How much of the videos is up, once they're on their way.
+  const [videoUp, setVideoUp] = useState<number | null>(null);
 
   useEffect(() => {
     if (!draft.front) {
@@ -51,18 +53,22 @@ export default function Send() {
     if (e.ev !== 'sent' || sending.current || !draft.front) return;
     sending.current = true;
     try {
-      const sent = await service.send({
-        senderName: draft.senderName,
-        recipientLabel: draft.recipientLabel,
-        look: draft.look,
-        front: draft.front,
-        story: draft.story,
-        arrival: draft.arrival,
-      });
+      const sent = await service.send(
+        {
+          senderName: draft.senderName,
+          recipientLabel: draft.recipientLabel,
+          look: draft.look,
+          front: draft.front,
+          story: draft.story,
+          arrival: draft.arrival,
+        },
+        setVideoUp,
+      );
       reset();
       router.replace({ pathname: '/sent/[code]', params: { code: sent.code } });
     } catch {
       sending.current = false;
+      setVideoUp(null);
       Alert.alert('It didn’t send', 'Check your connection and try again. Your card is still here.', [
         { text: 'OK', onPress: () => router.back() },
       ]);
@@ -75,6 +81,13 @@ export default function Send() {
       <SafeAreaView style={styles.top} edges={['top']} pointerEvents="box-none">
         <TopBar close />
       </SafeAreaView>
+      {videoUp !== null && (
+        <SafeAreaView style={styles.bottom} edges={['bottom']} pointerEvents="none">
+          <Text style={styles.sending} accessibilityLiveRegion="polite">
+            {videoUp < 1 ? `Sending your video… ${Math.floor(videoUp * 100)}%` : 'Almost there…'}
+          </Text>
+        </SafeAreaView>
+      )}
     </View>
   );
 }
@@ -82,4 +95,16 @@ export default function Send() {
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg2 },
   top: { position: 'absolute', left: 0, top: 0 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center' },
+  sending: {
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: radius.md,
+    overflow: 'hidden',
+    backgroundColor: colors.ink,
+    color: colors.bg,
+    fontFamily: fonts.uiSemiBold,
+    fontSize: 17,
+    fontVariant: ['tabular-nums'],
+  },
 });

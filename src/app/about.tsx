@@ -18,7 +18,7 @@ export default function About() {
   const deleteAll = () =>
     Alert.alert(
       'Delete your data?',
-      'This removes every letter you’ve sent, with its photos, and your name. Letters still in the air won’t land. This can’t be undone.',
+      'This removes every letter you’ve sent, with its photos and videos, and your name. Letters still in the air won’t land. This can’t be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {

@@ -83,11 +83,12 @@ export function parseSceneEvent(raw: unknown): SceneEvent | null {
   return null;
 }
 
-/** The first photo inside the story, if any. */
+/** The first photo inside the story, or a video's still, if any. */
 export function firstPhoto(story: StoryBlock[]): ImageRef | undefined {
   for (const b of story) {
     if (b.kind === 'photo') return b.image;
     if (b.kind === 'photoPair') return b.left;
+    if (b.kind === 'video') return b.video.poster;
   }
   return undefined;
 }

@@ -1,5 +1,6 @@
 import { arrivalWords, clockTime, journeyProgress, timeLeftWords } from '@/data/journey';
-import type { ImageRef, OpenCard, SealedCard, StoryBlock } from '@/data/types';
+import type { ImageRef, OpenCard, SealedCard, StoryBlock, VideoRef } from '@/data/types';
+import { videoLength } from '@/lib/videoLength';
 import { parseSceneEvent, toSceneCard } from '@/scene/protocol';
 import { inks, papers, resolveLook, storyTypes } from '@/theme/letterLook';
 import { envelopeSvg, pigeonSvg, routeSvg } from './art';
@@ -410,12 +411,20 @@ async function read(justOpened: boolean) {
     photos.push(i);
     return `<button class="photo ${cls}" data-photo="${photos.length - 1}" aria-label="Photo ${photos.length}. Opens full screen"><img src="${esc(i.uri)}" width="${i.width}" height="${i.height}" alt="" loading="lazy"></button>`;
   };
+  const videos: VideoRef[] = [];
+  const video = (f: VideoRef) => {
+    videos.push(f);
+    const { uri, width, height } = f.poster;
+    return `<button class="photo video" data-video="${videos.length - 1}" aria-label="Play the video, ${videoLength(f.seconds)}"><img src="${esc(uri)}" width="${width}" height="${height}" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2z"/></svg><small>${videoLength(f.seconds)}</small></button>`;
+  };
   const block = (b: StoryBlock) => {
     switch (b.kind) {
       case 'text':
         return `<p class="words">${esc(b.text)}</p>`;
       case 'photo':
         return photo(b.image);
+      case 'video':
+        return video(b.video);
       case 'photoPair':
         return `<div class="pair">${photo(b.left)}${photo(b.right)}</div>`;
       case 'handwriting':
@@ -447,6 +456,7 @@ async function read(justOpened: boolean) {
   drawHeart(l);
   wireElsewhere();
   app.querySelectorAll<HTMLElement>('[data-photo]').forEach((b) => b.addEventListener('click', () => fullScreen(photos, Number(b.dataset.photo), b)));
+  app.querySelectorAll<HTMLElement>('[data-video]').forEach((b) => b.addEventListener('click', () => playVideo(videos[Number(b.dataset.video)], b)));
   onTap('report', async () => {
     if (!window.confirm(`Report this letter from ${v.senderName}? We’ll look at it within a day.`)) return;
     await post('report', { reason: 'Reported from the letter page' });
@@ -498,24 +508,76 @@ function fullScreen(photos: ImageRef[], at: number, back: HTMLElement) {
   box.showModal();
 }
 
+/** One video on the whole screen, playing with sound. */
+function playVideo(v: VideoRef, back: HTMLElement) {
+  const box = document.createElement('dialog');
+  box.className = 'viewer film';
+  box.innerHTML = `<div class="bar"><button class="btn dark" id="vClose">Close</button><button class="btn dark" id="vSave">Save</button></div><video controls playsinline poster="${esc(v.poster.uri)}" src="${esc(v.uri)}"></video><p hidden>This browser can’t play the video. Tap Save to keep it, then play it from there.</p>`;
+  document.body.appendChild(box);
+  const film = box.querySelector('video')!;
+  film.addEventListener('error', () => {
+    film.hidden = true;
+    box.querySelector('p')!.hidden = false;
+  });
+  box.addEventListener('close', () => {
+    // Stops the download too.
+    film.pause();
+    film.removeAttribute('src');
+    film.load();
+    box.remove();
+    back.focus({ preventScroll: true });
+  });
+  let ready: File | null = null;
+  onTap('vClose', () => box.close());
+  onTap('vSave', async () => {
+    const label = $('vSave')!;
+    if (!(isIOS || isAndroid) || !navigator.canShare) return download(v.uri);
+    if (!ready) {
+      label.textContent = 'Getting it…';
+      try {
+        const r = await fetch(`${v.uri}?save`);
+        if (!r.ok) throw new Error(String(r.status));
+        const blob = await r.blob();
+        const ext = blob.type === 'video/webm' ? 'webm' : blob.type === 'video/3gpp' ? '3gp' : 'mp4';
+        ready = new File([blob], `postling-video.${ext}`, { type: blob.type });
+      } finally {
+        label.textContent = 'Save';
+      }
+    }
+    // The wait can use up the tap that phones ask for before sharing; the next tap has the file at hand.
+    const shared = await share(ready);
+    if (shared === 'tap-again') label.textContent = 'Tap to save';
+    if (shared === 'no') download(v.uri);
+  });
+  box.showModal();
+  film.play().catch(() => {}); // the play button is right there
+}
+
+/** On phones the share sheet has "Save image" or "Save video", which puts it with their photos. */
+async function share(file: File): Promise<'done' | 'tap-again' | 'no'> {
+  if (!navigator.canShare?.({ files: [file] })) return 'no';
+  try {
+    await navigator.share({ files: [file] });
+    return 'done';
+  } catch (e) {
+    const { name } = e as Error;
+    return name === 'AbortError' ? 'done' : name === 'NotAllowedError' ? 'tap-again' : 'no';
+  }
+}
+function download(uri: string) {
+  const a = document.createElement('a');
+  a.href = `${uri}?save`;
+  a.download = '';
+  a.click();
+}
+
 async function savePhoto(p: ImageRef) {
-  // On phones the share sheet has "Save image", which puts it with their photos.
   if (isIOS || isAndroid) {
     const blob = await (await fetch(p.uri)).blob();
     const file = new File([blob], `postling-photo.${blob.type === 'image/png' ? 'png' : 'jpg'}`, { type: blob.type });
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file] });
-        return;
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return;
-      }
-    }
+    if ((await share(file)) === 'done') return;
   }
-  const a = document.createElement('a');
-  a.href = `${p.uri}?save`;
-  a.download = '';
-  a.click();
+  download(p.uri);
 }
 
 /* ---------- start ---------- */
