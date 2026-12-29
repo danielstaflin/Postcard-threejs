@@ -32,7 +32,8 @@
       "ios": {
         "appName": "Postling: Letters by Dove",
         "language": "en-US",
-        "sku": "postling"
+        "sku": "postling",
+        "ascAppId": "6852479477"
       }
     }
   }
