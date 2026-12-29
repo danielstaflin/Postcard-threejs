@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values';
 
 import { mutation } from './_generated/server';
-import { byCode, isBlocked, isRecipient, reportCard } from './letter';
+import { byCode, imagesOf, isBlocked, isRecipient, reportCard, videosOf } from './letter';
 import { findMe } from './me';
 
 /** The recipient flags a letter as abusive or unwanted. */
@@ -28,7 +28,7 @@ export const blockSender = mutation({
 
 /**
  * Delete everything this phone has put into Postling: the letters it sent
- * (with their photos), its name and push token, and its blocks. Letters it
+ * (with their photos and videos), its name and push token, and its blocks. Letters it
  * received stay locked to it, so they can never pass to anyone else.
  */
 export const deleteMe = mutation({
@@ -42,12 +42,7 @@ export const deleteMe = mutation({
       .collect();
     for (const c of sent) {
       if (c.deliveryJob && !c.arrived) await ctx.scheduler.cancel(c.deliveryJob);
-      const files = [c.front.storageId];
-      for (const b of c.story) {
-        if (b.kind === 'photo' || b.kind === 'handwriting') files.push(b.image.storageId);
-        if (b.kind === 'photoPair') files.push(b.left.storageId, b.right.storageId);
-      }
-      for (const f of files) await ctx.storage.delete(f).catch(() => {});
+      for (const f of [...imagesOf(c), ...videosOf(c)]) await ctx.storage.delete(f.storageId).catch(() => {});
       for (const r of await ctx.db.query('reports').withIndex('by_card', (q) => q.eq('cardId', c._id)).collect()) await ctx.db.delete('reports', r._id);
       for (const a of await ctx.db.query('cardAccess').withIndex('by_card', (q) => q.eq('cardId', c._id)).collect()) await ctx.db.delete('cardAccess', a._id);
       await ctx.db.delete('cards', c._id);

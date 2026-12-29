@@ -28,7 +28,7 @@ export const setPushToken = mutation({
   },
 });
 
-/** A short-lived address to upload one photo to. */
+/** A short-lived address to upload one photo or video to. */
 export const uploadUrl = mutation({
   args: { key: v.string() },
   handler: async (ctx, { key }) => {

@@ -2,12 +2,12 @@ import { ConvexHttpClient } from 'convex/browser';
 
 import { config } from '@/config';
 import { deviceKey } from '@/lib/deviceKey';
-import { uploadImage } from '@/lib/upload';
+import { uploadImage, uploadVideo } from '@/lib/upload';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
 import { resolveArrival } from './journey';
 import type { PostlingService } from './service';
-import type { BoxEntry, ImageRef, OpenCard, SealedCard, StoryBlock } from './types';
+import type { BoxEntry, ImageRef, OpenCard, SealedCard, StoryBlock, VideoRef } from './types';
 import { resolveLook, type LetterLook } from '@/theme/letterLook';
 
 type Sealed = {
@@ -50,8 +50,17 @@ export function createConvexService(url: string): PostlingService {
     return { storageId, width: Math.round(img.width), height: Math.round(img.height) };
   }
 
-  async function uploadBlock(b: StoryBlock) {
+  async function uploadClip(video: VideoRef, onProgress: (p: number) => void) {
+    const poster = await upload(video.poster);
+    const target = await client.mutation(api.users.uploadUrl, { key: await deviceKey() });
+    const storageId = (await uploadVideo(video.uri, target, onProgress)) as Id<'_storage'>;
+    return { storageId, poster, seconds: video.seconds };
+  }
+
+  async function uploadBlock(b: StoryBlock, onVideo: (p: number) => void) {
     switch (b.kind) {
+      case 'video':
+        return { kind: b.kind, video: await uploadClip(b.video, onVideo) };
       case 'text':
         return b;
       case 'photoPair':
@@ -76,7 +85,7 @@ export function createConvexService(url: string): PostlingService {
       await client.mutation(api.cards.release, { key: await deviceKey(), code });
     },
     async open(code) {
-      const c = await client.query(api.cards.open, { key: await deviceKey(), code });
+      const c = await client.query(api.cards.open, { key: await deviceKey(), code, videos: true });
       if (!c) return null;
       return {
         ...toSealed(c),
@@ -107,12 +116,17 @@ export function createConvexService(url: string): PostlingService {
         front: e.front,
       }));
     },
-    async send(draft) {
+    async send(draft, onVideo) {
       const arrivesAt = resolveArrival(draft.arrival);
       // Photos go up one at a time to keep memory low on older phones.
       const front = await upload(draft.front);
       const story = [];
-      for (const b of draft.story) story.push(await uploadBlock(b));
+      const videos = draft.story.filter((b) => b.kind === 'video').length;
+      let up = 0;
+      for (const b of draft.story) {
+        story.push(await uploadBlock(b, (p) => onVideo?.((up + p) / videos)));
+        if (b.kind === 'video') up++;
+      }
       const sent = await client.mutation(api.cards.send, {
         key: await deviceKey(),
         senderName: draft.senderName,

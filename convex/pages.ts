@@ -31,12 +31,12 @@ export const privacy = httpAction(async () =>
   page(
     'Privacy policy',
     `<h1>Privacy policy</h1>
-<p class="muted">Last updated 26 December 2026</p>
+<p class="muted">Last updated 27 December 2026</p>
 <p>Postling sends slow letters between people. We keep only what is needed to deliver your letters, and we never sell it, show ads or track you across other apps or websites.</p>
 
 <h2>What we keep</h2>
 <ul>
-<li><b>Your letters:</b> the photos, words and handwriting you put on a card, how you dressed it, who it is from and who it is for (the names you type), and when it was sent and lands.</li>
+<li><b>Your letters:</b> the photos, videos, words and handwriting you put on a card, how you dressed it, who it is from and who it is for (the names you type), and when it was sent and lands.</li>
 <li><b>A device key:</b> Postling has no accounts. Your phone makes a random private key; we store only a scrambled (hashed) form of it, so we can tell which letters are yours.</li>
 <li><b>A cookie</b>, if you open a letter in a browser. It holds that same kind of key, so the letter stays yours in that browser. It is not used for anything else.</li>
 <li><b>A notification token</b>, if you allow notifications in the app or in a browser, so we can tell you when a letter lands.</li>
@@ -51,7 +51,7 @@ export const privacy = httpAction(async () =>
 <p>Letters are stored with our hosting provider, Convex, on servers in the European Union (Ireland). Notifications are sent through Expo and Apple's push service, or through your browser maker's push service if you asked for them in a browser.</p>
 
 <h2>How long we keep it</h2>
-<p>Until you delete it. In the app, go to <b>About and privacy &rsaquo; Delete my data</b> to remove every letter you sent (with its photos), your name and your blocks straight away. Letters you sent then disappear for the people who got them too.</p>
+<p>Until you delete it. In the app, go to <b>About and privacy &rsaquo; Delete my data</b> to remove every letter you sent (with its photos and videos), your name and your blocks straight away. Letters you sent then disappear for the people who got them too.</p>
 
 <h2>Children</h2>
 <p>Postling is not meant for children under 13 on their own. Children can use it together with a parent.</p>
@@ -69,7 +69,7 @@ export const support = httpAction(async () =>
     'Help',
     `<h1>Help</h1>
 <h2>Sending a letter</h2>
-<p>Tap <b>Write a card</b>, choose a front photo, fill the back with words, photos and handwriting, dress the envelope and pick when it lands. Then send the link through any messaging app. The first person who opens the link gets the letter, so send it only to them.</p>
+<p>Tap <b>Write a card</b>, choose a front photo, fill the back with words, photos, short videos and handwriting, dress the envelope and pick when it lands. Then send the link through any messaging app. The first person who opens the link gets the letter, so send it only to them.</p>
 <h2>Receiving a letter</h2>
 <p>Open the link in any browser, or in Postling if you have it. Tap <b>It’s for me</b> and the letter is yours. You'll see who it is from and when it lands, and you can ask to be told. When it lands, a dove brings it in and you break the seal.</p>
 <h2>The letter says it's for someone else</h2>

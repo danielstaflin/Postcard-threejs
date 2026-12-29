@@ -1,8 +1,36 @@
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 
+/** Videos one card can hold, and how big each may be. src/lib/video.ts keeps the app within the same limits. */
+export const MAX_VIDEOS = 3;
+export const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
+
 /** How many more phones and browsers one private link can open. */
 const MAX_EXTRA_DEVICES = 4;
+
+/** Every picture on the card in reading order: photos, handwriting and the stills of videos. */
+export function imagesOf({ front, story }: Pick<Doc<'cards'>, 'front' | 'story'>) {
+  return [
+    front,
+    ...story.flatMap((b) => {
+      switch (b.kind) {
+        case 'text':
+          return [];
+        case 'photoPair':
+          return [b.left, b.right];
+        case 'video':
+          return [b.video.poster];
+        default:
+          return [b.image];
+      }
+    }),
+  ];
+}
+
+/** Every video on the card in reading order. */
+export function videosOf({ story }: Pick<Doc<'cards'>, 'story'>) {
+  return story.flatMap((b) => (b.kind === 'video' ? [b.video] : []));
+}
 
 export async function byCode(ctx: QueryCtx, code: string) {
   return ctx.db

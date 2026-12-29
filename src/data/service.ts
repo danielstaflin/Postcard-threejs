@@ -22,7 +22,8 @@ export interface PostlingService {
   /** The sender passed the link on. */
   markShared(code: string): Promise<void>;
   box(): Promise<BoxEntry[]>;
-  send(draft: CardDraft): Promise<SentCard>;
+  /** `onVideo` follows the videos going up, from 0 to 1; it's never called for a card without any. */
+  send(draft: CardDraft, onVideo?: (progress: number) => void): Promise<SentCard>;
   /** Whether the signed-in person sent this card. */
   isMine(card: SealedCard): boolean;
   /** The name your cards are signed with, if you've given one. */

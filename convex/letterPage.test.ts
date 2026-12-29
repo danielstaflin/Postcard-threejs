@@ -164,3 +164,63 @@ test('posts from other sites and unknown files are refused', async () => {
   expect((await t.fetch('/w/x/constructor')).status).toBe(404);
   expect((await t.fetch('/c/nosuchcode')).status).toBe(404);
 });
+
+/** A card with one video on the back, from a phone that stored `file` for it. */
+async function sendVideo(t: T, file: Blob, count = 1) {
+  const stored = await t.run(async (ctx) => ({
+    photo: await ctx.storage.store(new Blob(['still'], { type: 'image/jpeg' })),
+    video: await ctx.storage.store(file),
+  }));
+  const poster = { storageId: stored.photo, width: 9, height: 16 };
+  const { code } = await t.mutation(api.cards.send, {
+    key: SENDER,
+    senderName: 'Dan',
+    recipientLabel: 'Grandma',
+    look: { envelope: 'rust', sealMark: 'dove', seal: 'ochre', paper: 'bone', storyType: 'serif', ink: 'charcoal' },
+    front: poster,
+    story: Array.from({ length: count }, () => ({ kind: 'video' as const, video: { storageId: stored.video, poster, seconds: 7 } })),
+    arrivesAt: Date.now() + HOUR,
+  });
+  return { code, stored };
+}
+const clip = () => new Blob(['moving'], { type: 'video/mp4' });
+
+test('a video plays only for the recipient, once the letter has landed', async () => {
+  const t = convexTest(schema, modules);
+  const { code } = await sendVideo(t, clip());
+  const grandma = browser(t);
+  await grandma.post(`/c/${code}/claim`);
+  expect((await grandma.go(`/c/${code}/video/0`)).status).toBe(403);
+  await land(t);
+
+  const { story } = await (await grandma.go(`/c/${code}/letter`)).json();
+  expect(story[0].video).toEqual({ uri: `/c/${code}/video/0`, poster: { uri: `/c/${code}/photo/1`, width: 9, height: 16 }, seconds: 7 });
+  expect((await grandma.go(story[0].video.poster.uri)).headers.get('content-type')).toBe('image/jpeg');
+  const play = await grandma.go(story[0].video.uri, { redirect: 'manual' });
+  expect(play.status).toBe(302);
+  expect(play.headers.get('location')).toMatch(/^https:/);
+  const saved = await grandma.go(`${story[0].video.uri}?save`);
+  expect(saved.headers.get('content-disposition')).toContain('.mp4');
+  expect(await saved.text()).toBe('moving');
+
+  expect((await grandma.go(`/c/${code}/video/1`)).status).toBe(403);
+  expect((await browser(t).go(`/c/${code}/video/0`)).status).toBe(403);
+});
+
+test('apps from before videos get the still as a photo', async () => {
+  const t = convexTest(schema, modules);
+  const { code } = await sendVideo(t, clip());
+  expect((await t.query(api.cards.open, { key: SENDER, code }))!.story[0].kind).toBe('photo');
+  expect((await t.query(api.cards.open, { key: SENDER, code, videos: true }))!.story[0]).toMatchObject({ kind: 'video', video: { seconds: 7 } });
+});
+
+test('only real videos of a sendable size and number are accepted, and deleting takes them along', async () => {
+  const t = convexTest(schema, modules);
+  await expect(sendVideo(t, new Blob(['<script>'], { type: 'text/html' }))).rejects.toThrow();
+  await expect(sendVideo(t, new Blob([new Uint8Array(41 * 1024 * 1024)], { type: 'video/mp4' }))).rejects.toThrow('too big');
+  await expect(sendVideo(t, clip(), 4)).rejects.toThrow('up to 3');
+  const { stored } = await sendVideo(t, clip());
+  await t.mutation(api.safety.deleteMe, { key: SENDER });
+  expect(await t.run((ctx) => ctx.storage.getUrl(stored.video))).toBeNull();
+  expect(await t.run((ctx) => ctx.storage.getUrl(stored.photo))).toBeNull();
+});

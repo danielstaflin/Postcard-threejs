@@ -3,12 +3,16 @@ import type { LetterLook } from '@/theme/letterLook';
 /** A photo or handwriting image stored with a card. */
 export type ImageRef = { uri: string; width: number; height: number };
 
+/** A short video stored with a card, and the still shown until it's played. */
+export type VideoRef = { uri: string; poster: ImageRef; seconds: number };
+
 /** The back of the card is one scroll made of these blocks, in order. */
 export type StoryBlock =
   | { kind: 'photo'; image: ImageRef }
   | { kind: 'photoPair'; left: ImageRef; right: ImageRef }
   | { kind: 'text'; text: string }
-  | { kind: 'handwriting'; image: ImageRef };
+  | { kind: 'handwriting'; image: ImageRef }
+  | { kind: 'video'; video: VideoRef };
 
 /**
  * What anyone holding the link may see before the card is theirs to open:

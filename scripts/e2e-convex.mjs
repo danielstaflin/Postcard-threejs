@@ -85,13 +85,20 @@ const D = key();
 const photoUrl = await client.mutation(api.users.uploadUrl, { key: D });
 const again = await (await fetch(photoUrl, { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: png })).json();
 const webPhoto = { storageId: again.storageId, width: 1, height: 1 };
+// One second of a 64×64 test card.
+const mp4 = Buffer.from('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', 'base64');
+const clipUrl = await client.mutation(api.users.uploadUrl, { key: D });
+const clip = await (await fetch(clipUrl, { method: 'POST', headers: { 'Content-Type': 'video/mp4' }, body: mp4 })).json();
 const web = await client.mutation(api.cards.send, {
   key: D,
   senderName: 'Test sender',
   recipientLabel: 'Test friend',
   look,
   front: webPhoto,
-  story: [{ kind: 'text', text: 'Hello in the browser.' }],
+  story: [
+    { kind: 'text', text: 'Hello in the browser.' },
+    { kind: 'video', video: { storageId: clip.storageId, poster: webPhoto, seconds: 1 } },
+  ],
   arrivesAt: Date.now(),
 });
 const letterUrl = `${site}/c/${web.code}`;
@@ -111,6 +118,15 @@ const read = await fetch(`${letterUrl}/letter`, { headers: { cookie: cookie ?? '
 const inside = read.ok ? await read.json() : null;
 check(inside?.story[0].text === 'Hello in the browser.', 'the browser reads the letter');
 check(inside && (await fetch(site + inside.front.uri, { headers: { cookie } })).headers.get('content-type') === 'image/png', 'and its photo');
+const film = inside?.story[1]?.video?.uri;
+// iPhones ask for a video in pieces and won't play it if they get the whole file instead.
+const piece = film && (await fetch(site + film, { headers: { cookie, range: 'bytes=0-1' } }));
+check(piece?.status === 206 && (await piece.arrayBuffer()).byteLength === 2, `a video can be played piece by piece (${piece?.status}, ${piece?.headers.get('content-type')})`);
+const kept = film && (await fetch(`${site}${film}?save`, { headers: { cookie } }));
+check(kept?.ok && (await kept.arrayBuffer()).byteLength === mp4.length, 'and saved whole');
+check(film && (await fetch(site + film)).status === 403, 'but not without the cookie');
+check((await client.query(api.cards.open, { key: D, code: web.code }))?.story[1].kind === 'photo', 'an app from before videos gets the still');
+check((await client.query(api.cards.open, { key: D, code: web.code, videos: true }))?.story[1].kind === 'video', 'and a new one gets the video');
 check((await fetch(`${letterUrl}/letter`)).status === 403, 'without the cookie the letter stays shut');
 check(((await (await post('push-key', cookie)).json()).key ?? '').length > 80, 'browser notifications are set up');
 await client.mutation(api.safety.deleteMe, { key: D });

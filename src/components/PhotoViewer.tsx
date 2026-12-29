@@ -1,11 +1,10 @@
 import { Image } from 'expo-image';
-import { Directory, File, Paths } from 'expo-file-system';
-import { Asset as LibraryAsset, requestPermissionsAsync } from 'expo-media-library/next';
 import { useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ImageRef } from '@/data/types';
+import { saveToPhotos } from '@/lib/saveToPhotos';
 import { colors, fonts, minTap, radius } from '@/theme/tokens';
 
 /** A photo on the whole screen, with Save to keep it on the phone. */
@@ -16,15 +15,7 @@ export function PhotoViewer({ image, onClose }: { image: ImageRef | null; onClos
     if (!image) return;
     setSaving(true);
     try {
-      const perm = await requestPermissionsAsync(true);
-      if (!perm.granted) throw new Error('Postling needs permission to save photos.');
-      let local = image.uri;
-      if (/^https?:/.test(local)) {
-        const dir = new Directory(Paths.cache, 'saved');
-        if (!dir.exists) dir.create();
-        local = (await File.downloadFileAsync(local, new File(dir, `postling-${Date.now()}.jpg`))).uri;
-      }
-      await LibraryAsset.create(local);
+      await saveToPhotos(image.uri, 'jpg');
       Alert.alert('Saved', 'The photo is in your photos.');
     } catch (e) {
       Alert.alert('Couldn’t save the photo', e instanceof Error ? e.message : 'Please try again.');
