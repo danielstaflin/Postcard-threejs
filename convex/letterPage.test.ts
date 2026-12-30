@@ -233,6 +233,7 @@ test('the front page and “Write one back” wait for the App Store address', a
   let [front, letter] = await pages();
   expect(front).toContain('Coming soon to the App Store');
   expect(front).toContain('Meaghan O’Malley');
+  expect(front).toContain('Created in collaboration with');
   expect(front).not.toContain('{{');
   expect(front).not.toContain('<video');
   expect(letter).toContain('window.__STORE=null');
