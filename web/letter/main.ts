@@ -27,6 +27,8 @@ declare global {
   interface Window {
     __LETTER: View | null;
     __ASSETS: string;
+    /** The app's page in the App Store, once it's there. */
+    __STORE: string | null;
   }
 }
 
@@ -456,6 +458,7 @@ async function read(justOpened: boolean) {
       <p class="sign">${esc(v.senderName)}</p>
     </article>
     <div id="heartBox"></div>
+    ${writeBack()}
     ${elsewhere()}
     <button class="quiet" id="report">Report this letter</button>
     <footer>${pigeonSvg(30)}<span>Keep this link. Your letter stays here.</span></footer>`,
@@ -475,6 +478,12 @@ async function read(justOpened: boolean) {
     await post('report', { reason: 'Reported from the letter page' });
     toast('Thank you for telling us. We’ll look at it within a day.');
   });
+}
+
+/** Cards are written in the iPhone app. Anywhere else the front page explains that. */
+function writeBack() {
+  const store = window.__STORE;
+  return store ? `<a class="quiet" href="${isIOS ? esc(store) : '/'}">Write one back</a>` : '';
 }
 
 function drawHeart(l: Letter) {

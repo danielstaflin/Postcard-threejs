@@ -76,6 +76,10 @@ check((await client.query(api.cards.open, { key: A, code }))?.heartedAt != null,
 
 const site = url.replace('.convex.cloud', '.convex.site');
 check((await fetch(site + '/privacy')).ok && (await fetch(site + '/support')).ok, 'privacy and help pages are up');
+const front = await fetch(site + '/').then((r) => r.text());
+const reel = /<video[^>]* src="([^"]+)"/.exec(front)?.[1];
+check(front.includes('postling') && !front.includes('{{'), 'the front page is up');
+check(reel && (await fetch(reel, { headers: { range: 'bytes=0-1' } })).status === 206, 'its film plays piece by piece (run npm run home:film if not)');
 check((await fetch(site + '/terms')).ok, 'terms page is up');
 await client.mutation(api.safety.report, { key: B, code, reason: 'end-to-end check' });
 check(true, 'recipient can report');
