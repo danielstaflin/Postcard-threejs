@@ -111,7 +111,7 @@ export default function Handwriting() {
 function Tip({ n, text }: { n: string; text: string }) {
   return (
     <View style={styles.tip}>
-      <Text maxFontSizeMultiplier={1} style={styles.tipN} maxFontSizeMultiplier={1.2}>{n}</Text>
+      <Text style={styles.tipN} maxFontSizeMultiplier={1.2}>{n}</Text>
       <Text style={[styles.body, { flex: 1 }]}>{text}</Text>
     </View>
   );
