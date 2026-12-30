@@ -2,6 +2,7 @@ import { ConvexError, v, type Infer } from 'convex/values';
 
 import { internal } from './_generated/api';
 import { mutation, query, type QueryCtx } from './_generated/server';
+import { BLOCKED_MESSAGE, hasBlockedWord } from './wordFilter';
 import { accessCards, byCode, claimCard, isRecipient, MAX_VIDEO_BYTES, MAX_VIDEOS, mayRead, redeemPass, releaseCard, sealedView, videosOf } from './letter';
 import { ensureMe, findMe } from './me';
 import { vBlock, vImage, vLook } from './schema';
@@ -49,6 +50,9 @@ export const send = mutation({
     const senderName = a.senderName.trim().slice(0, 40);
     const recipientLabel = a.recipientLabel.trim().slice(0, 40);
     if (!senderName || !recipientLabel) throw new ConvexError('Add your name and who it’s for');
+    if (me.banned) throw new ConvexError('This phone can no longer send letters on Postling.');
+    const texts = [senderName, recipientLabel, ...a.story.flatMap((b) => (b.kind === 'text' ? [b.text] : []))];
+    if (texts.some(hasBlockedWord)) throw new ConvexError(BLOCKED_MESSAGE);
     if (a.story.length > 60) throw new ConvexError('That story is too long');
     const videos = videosOf(a);
     if (videos.length > MAX_VIDEOS) throw new ConvexError(`A card holds up to ${MAX_VIDEOS} videos`);

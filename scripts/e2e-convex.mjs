@@ -39,6 +39,10 @@ const sent = await client.mutation(api.cards.send, {
   arrivesAt: Date.now() + 6000,
 });
 check(/^[a-z2-9]{8}$/.test(sent.code), `send gives a code (${sent.code})`);
+const refused = await client
+  .mutation(api.cards.send, { key: A, senderName: 'Test sender', recipientLabel: 'Test friend', look, front: image, story: [{ kind: 'text', text: 'you r3tard' }], arrivesAt: Date.now() + 6000 })
+  .then(() => false, (e) => /aren’t allowed/.test(String(e?.data ?? e)));
+check(refused, 'words Postling doesn’t allow are held back');
 const code = sent.code;
 
 let s = await client.query(api.cards.sealed, { code, key: A });
@@ -72,6 +76,7 @@ check((await client.query(api.cards.open, { key: A, code }))?.heartedAt != null,
 
 const site = url.replace('.convex.cloud', '.convex.site');
 check((await fetch(site + '/privacy')).ok && (await fetch(site + '/support')).ok, 'privacy and help pages are up');
+check((await fetch(site + '/terms')).ok, 'terms page is up');
 await client.mutation(api.safety.report, { key: B, code, reason: 'end-to-end check' });
 check(true, 'recipient can report');
 await client.mutation(api.safety.blockSender, { key: B, code });

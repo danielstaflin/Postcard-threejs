@@ -1,9 +1,12 @@
 import * as Haptics from 'expo-haptics';
+import * as Linking from 'expo-linking';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { BLOCKED_MESSAGE, hasBlockedWord } from '../../convex/wordFilter';
 
 import { Button } from '@/components/Button';
 import { CardBackEditor } from '@/components/CardBackEditor';
@@ -14,6 +17,8 @@ import { TopBar } from '@/components/TopBar';
 import { VideoViewer } from '@/components/VideoViewer';
 import { arrivalWords, nextMorning, service, type ArrivalChoice, type StoryBlock, type VideoRef } from '@/data';
 import { pickPhotos } from '@/lib/photos';
+import { prefs } from '@/lib/prefs';
+import { config } from '@/config';
 import { MAX_VIDEOS, pickVideo, videoCount, VideoProblem } from '@/lib/video';
 import { useDraft } from '@/state/draft';
 import { envelopePatterns, envelopes, inks, papers, sealMarks, seals, storyTypes, type LetterLook } from '@/theme/letterLook';
@@ -60,6 +65,9 @@ const choicesFor = (part: Part): Choice[] => {
 };
 
 /** Write a card in three steps: the card itself, dressing the letter, and when it lands. */
+/** Set once the sender has agreed to the terms on this phone. */
+const TERMS_KEY = 'postling.termsAgreed.v1';
+
 export default function Write() {
   const { draft, update } = useDraft();
   const [step, setStep] = useState<Step>('card');
@@ -147,6 +155,30 @@ export default function Write() {
   };
 
   const seal = () => {
+    const words = [draft.senderName, draft.recipientLabel, ...draft.story.flatMap((b) => (b.kind === 'text' ? [b.text] : []))];
+    if (words.some(hasBlockedWord)) {
+      Alert.alert('Not this time', BLOCKED_MESSAGE);
+      return;
+    }
+    // Before the first letter, the sender agrees to the terms (App Review guideline 1.2).
+    if (prefs.get(TERMS_KEY) !== '1') {
+      Alert.alert(
+        'Before your first letter',
+        'Postling is for kind letters to people you know. By sending, you agree to the terms: no harassment, hate, nudity, violence or anything you don’t have the right to share. Letters that break them are removed, and so are senders who keep breaking them.',
+        [
+          { text: 'Read the terms', onPress: () => Linking.openURL(`${config.linkBase}/terms`) },
+          { text: 'Not now', style: 'cancel' },
+          {
+            text: 'I agree',
+            onPress: () => {
+              prefs.set(TERMS_KEY, '1');
+              seal();
+            },
+          },
+        ],
+      );
+      return;
+    }
     const chosen = arrivalOptions.find((o) => o.key === arrivalKey)!.choice();
     update({ arrival: chosen, story: draft.story.filter((b) => b.kind !== 'text' || b.text.trim()) });
     router.push('/send');

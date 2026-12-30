@@ -1,3 +1,4 @@
+import { ConvexError } from 'convex/values';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
@@ -66,10 +67,12 @@ export default function Send() {
       );
       reset();
       router.replace({ pathname: '/sent/[code]', params: { code: sent.code } });
-    } catch {
+    } catch (e) {
       sending.current = false;
       setVideoUp(null);
-      Alert.alert('It didn’t send', 'Check your connection and try again. Your card is still here.', [
+      // A refusal from Postling itself (words it doesn't allow, a stopped sender) says why.
+      const why = e instanceof ConvexError && typeof e.data === 'string' ? e.data : 'Check your connection and try again.';
+      Alert.alert('It didn’t send', `${why} Your card is still here.`, [
         { text: 'OK', onPress: () => router.back() },
       ]);
     }
