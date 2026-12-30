@@ -65,7 +65,7 @@ export default function CardLink() {
   if (sealed === undefined) {
     return failed ? (
       <SafeAreaView style={[styles.fill, styles.page]}>
-        <Text style={styles.h1}>Couldn’t reach the post</Text>
+        <Text style={styles.h1} accessibilityRole="header">Couldn’t reach the post</Text>
         <Text style={styles.body}>Check your connection and try again.</Text>
         <Button label="Try again" tone="ghost" onPress={load} />
       </SafeAreaView>
@@ -77,7 +77,7 @@ export default function CardLink() {
   if (sealed === null) {
     return (
       <SafeAreaView style={[styles.fill, styles.page]}>
-        <Text style={styles.h1}>This link doesn’t lead to a card</Text>
+        <Text style={styles.h1} accessibilityRole="header">This link doesn’t lead to a card</Text>
         <Button label="Go home" tone="ghost" onPress={() => router.replace('/')} />
       </SafeAreaView>
     );
@@ -87,7 +87,7 @@ export default function CardLink() {
     return (
       <SafeAreaView style={[styles.fill, styles.page]}>
         <TopBar />
-        <Text style={styles.h1}>This letter is for someone else</Text>
+        <Text style={styles.h1} accessibilityRole="header">This letter is for someone else</Text>
         <Text style={styles.body}>
           {sealed.senderName}’s letter to {sealed.recipientLabel} was already opened on another phone or in a browser. Only that one can read it.
         </Text>
@@ -154,7 +154,7 @@ export default function CardLink() {
           <Button label="Look at your card" tone="ghost" onPress={() => router.push({ pathname: '/c/[code]/read', params: { code } })} />
         )}
         {mine && !sealed.linkShared && (
-          <Text style={[styles.body, { color: colors.rust }]}>{sealed.recipientLabel} won’t know it’s coming until you send the link.</Text>
+          <Text style={[styles.body, { color: colors.rustText }]}>{sealed.recipientLabel} won’t know it’s coming until you send the link.</Text>
         )}
         {mine && sealed.claimed && <LinkAgain card={sealed} onDone={load} />}
         {__DEV__ && service.landNow && (
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   page: { padding: 20, gap: 16 },
   h1: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 32, color: colors.ink },
   body: { fontFamily: fonts.ui, fontSize: 17, lineHeight: 24, color: colors.mute },
-  ends: { flexDirection: 'row', justifyContent: 'space-between' },
+  ends: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' },
   endLabel: { fontFamily: fonts.ui, fontSize: 15, color: colors.mute },
   endTime: { fontFamily: fonts.serif, fontSize: 28, color: colors.ink },
   envelope: { aspectRatio: 1.5, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 16 },

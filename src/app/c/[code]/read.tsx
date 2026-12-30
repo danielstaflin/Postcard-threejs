@@ -17,7 +17,7 @@ import { colors, fonts } from '@/theme/tokens';
 export default function Read() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const [card, setCard] = useState<OpenCard | null>(null);
-  const [viewing, setViewing] = useState<ImageRef | null>(null);
+  const [viewing, setViewing] = useState<{ image: ImageRef; label: string } | null>(null);
   const [playing, setPlaying] = useState<VideoRef | null>(null);
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function Read() {
     <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
       <TopBar title={mine ? `To ${card.recipientLabel}` : `From ${card.senderName}`} />
       <ScrollView contentContainerStyle={styles.page}>
-        <StoryScroll front={card.front} story={card.story} look={card.look} from={card.senderName} to={card.recipientLabel} onPhoto={setViewing} onVideo={setPlaying} />
+        <StoryScroll front={card.front} story={card.story} look={card.look} from={card.senderName} to={card.recipientLabel} onPhoto={(image, label) => setViewing({ image, label })} onVideo={setPlaying} />
         {mine ? (
           <Text style={styles.note}>{card.heartedAt ? `${card.recipientLabel} sent you a heart.` : ' '}</Text>
         ) : card.heartedAt ? (
@@ -52,7 +52,7 @@ export default function Read() {
           </Pressable>
         )}
       </ScrollView>
-      <PhotoViewer image={viewing} onClose={() => setViewing(null)} />
+      <PhotoViewer image={viewing?.image ?? null} label={viewing?.label} onClose={() => setViewing(null)} />
       <VideoViewer video={playing} onClose={() => setPlaying(null)} />
     </SafeAreaView>
   );

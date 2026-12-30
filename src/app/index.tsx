@@ -153,7 +153,7 @@ export default function Home() {
                   accessibilityLabel={c.direction === 'sent' ? `Card to ${c.recipientLabel}` : `Card from ${c.senderName}`}>
                   {c.front && <Image source={{ uri: c.front.uri }} style={styles.tileImg} contentFit="cover" />}
                   <View style={[styles.tileBand, { backgroundColor: envelopes[c.look.envelope].base }]}>
-                    <Text style={[styles.tileText, { color: envelopes[c.look.envelope].onColor }]} numberOfLines={1}>
+                    <Text style={[styles.tileText, { color: envelopes[c.look.envelope].onColor }]} numberOfLines={2}>
                       {c.direction === 'sent' ? `To ${c.recipientLabel}` : `From ${c.senderName}`}
                     </Text>
                   </View>
@@ -201,10 +201,10 @@ function Row({ entry, detail, warn, onPress }: { entry: BoxEntry; detail: string
     <Pressable onPress={onPress} style={styles.row} accessibilityRole="button">
       <View style={[styles.stamp, { backgroundColor: envelopes[entry.look.envelope].base }]} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.rowTitle} numberOfLines={1}>
+        <Text style={styles.rowTitle}>
           {who}
         </Text>
-        <Text style={[styles.rowDetail, warn && { color: colors.rust, fontFamily: fonts.uiSemiBold }]} numberOfLines={1}>
+        <Text style={[styles.rowDetail, warn && { color: colors.rustText, fontFamily: fonts.uiSemiBold }]}>
           {detail}
         </Text>
       </View>
@@ -215,14 +215,17 @@ function Row({ entry, detail, warn, onPress }: { entry: BoxEntry; detail: string
 const styles = StyleSheet.create({
   testBox: { gap: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.line },
   testText: { fontFamily: fonts.ui, fontSize: 14, color: colors.mute, textAlign: 'center' },
-  shelf: { flexDirection: 'row', backgroundColor: colors.bg2, borderRadius: radius.md, padding: 4, alignSelf: 'flex-start' },
-  shelfTab: { minHeight: 40, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center' },
+  shelf: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: colors.bg2, borderRadius: radius.md, padding: 4, alignSelf: 'flex-start' },
+  shelfTab: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center' },
   shelfOn: { backgroundColor: colors.card },
   shelfText: { fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.mute },
   shelfTextOn: { color: colors.ink },
-  linkRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  linkRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
   linkInput: {
-    flex: 1,
+    // Wide enough to read, so the button drops below it when the text is large.
+    flexGrow: 1,
+    flexBasis: 200,
+    maxWidth: '100%',
     minHeight: 52,
     borderRadius: radius.md,
     borderWidth: 1.5,

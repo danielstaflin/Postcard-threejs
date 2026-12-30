@@ -34,6 +34,7 @@ export function Route({ progress }: { progress: number }) {
   return (
     <View
       style={styles.box}
+      accessible
       accessibilityRole="image"
       accessibilityLabel={`The dove is ${Math.round(t * 100)} percent of the way`}>
       <>

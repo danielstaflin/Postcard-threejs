@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BLOCKED_MESSAGE, hasBlockedWord } from '../../convex/wordFilter';
@@ -123,6 +123,10 @@ export default function Write() {
     }
   };
 
+  // With larger text, fewer and wider choices per row, so their names still fit.
+  const { fontScale } = useWindowDimensions();
+  const choiceWidth = 76 * Math.min(2, Math.max(1, fontScale));
+
   const setLook = (k: keyof LetterLook, v: string) => {
     if (draft.look[k] === v) return;
     Haptics.selectionAsync().catch(() => {});
@@ -204,7 +208,7 @@ export default function Write() {
                     value={draft.recipientLabel}
                     onChangeText={(t) => update({ recipientLabel: t })}
                     placeholder="Grandma, Jonas, an old friend"
-                    placeholderTextColor={env.onColor + '99'}
+                    placeholderTextColor={env.onColor + 'D9'}
                     style={[styles.addrInput, styles.addrTo, { color: env.onColor }]}
                     maxLength={40}
                     returnKeyType="done"
@@ -218,7 +222,7 @@ export default function Write() {
                     value={draft.senderName}
                     onChangeText={(t) => update({ senderName: t })}
                     placeholder="Your name"
-                    placeholderTextColor={env.onColor + '99'}
+                    placeholderTextColor={env.onColor + 'D9'}
                     style={[styles.addrInput, { color: env.onColor }]}
                     maxLength={40}
                     autoComplete="given-name"
@@ -292,7 +296,7 @@ export default function Write() {
                     style={[styles.partTab, part === p.key && styles.partOn]}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: part === p.key }}>
-                    <Text style={[styles.partText, part === p.key && styles.partTextOn]} numberOfLines={1}>
+                    <Text style={[styles.partText, part === p.key && styles.partTextOn]}>
                       {p.label}
                     </Text>
                   </Pressable>
@@ -305,14 +309,14 @@ export default function Write() {
                     <Pressable
                       key={c.key}
                       onPress={() => setLook(part, c.key)}
-                      style={styles.choice}
+                      style={[styles.choice, { width: choiceWidth }]}
                       accessibilityRole="radio"
                       accessibilityState={{ selected: on }}
                       accessibilityLabel={c.label}>
                       <View style={[styles.dot, on && styles.dotOn]}>
                         <LookSwatch part={part} value={c.key} look={draft.look} initial={(draft.senderName.trim()[0] ?? 'D').toUpperCase()} />
                       </View>
-                      <Text style={[styles.choiceLabel, on && styles.choiceLabelOn]} numberOfLines={1}>
+                      <Text style={[styles.choiceLabel, on && styles.choiceLabelOn]}>
                         {c.label}
                       </Text>
                     </Pressable>
@@ -357,16 +361,23 @@ export default function Write() {
 
 function Steps({ current }: { current: Step }) {
   const at = steps.findIndex((s) => s.key === current);
+  // Three names side by side don't fit with larger text; then only the current one shows.
+  const big = useWindowDimensions().fontScale > 1.3;
   return (
-    <View style={styles.steps} accessibilityLabel={`Step ${at + 1} of 3: ${steps[at].label}`}>
+    <View style={styles.stepsWrap} accessible accessibilityLabel={`Step ${at + 1} of 3: ${steps[at].label}`}>
+      <View style={styles.steps}>
       {steps.map((s, i) => (
         <View key={s.key} style={styles.stepItem}>
           <View style={[styles.stepBar, i <= at && styles.stepBarOn]} />
-          <Text style={[styles.stepText, i === at && styles.stepTextOn]} numberOfLines={1}>
-            {s.label}
-          </Text>
+          {!big && (
+            <Text style={[styles.stepText, i === at && styles.stepTextOn]} numberOfLines={1}>
+              {s.label}
+            </Text>
+          )}
         </View>
       ))}
+      </View>
+      {big && <Text style={[styles.stepText, styles.stepTextOn]}>{`${at + 1} of 3: ${steps[at].label}`}</Text>}
     </View>
   );
 }
@@ -374,7 +385,8 @@ function Steps({ current }: { current: Step }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   page: { padding: 20, gap: 18, paddingBottom: 40 },
-  steps: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingBottom: 4 },
+  stepsWrap: { gap: 6, paddingHorizontal: 20, paddingBottom: 4 },
+  steps: { flexDirection: 'row', gap: 8 },
   stepItem: { flex: 1, gap: 6 },
   stepBar: { height: 4, borderRadius: 2, backgroundColor: colors.line },
   stepBarOn: { backgroundColor: colors.rust },
@@ -383,7 +395,7 @@ const styles = StyleSheet.create({
 
   address: { borderRadius: radius.lg, paddingHorizontal: 18, paddingVertical: 10 },
   addrRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
-  addrLabel: { fontFamily: fonts.uiSemiBold, fontSize: 15, width: 44, opacity: 0.8 },
+  addrLabel: { fontFamily: fonts.uiSemiBold, fontSize: 15, minWidth: 44, flexShrink: 0 },
   addrInput: { flex: 1, fontFamily: fonts.ui, fontSize: 18, paddingVertical: 8 },
   addrTo: { fontFamily: fonts.serif, fontSize: 22 },
   addrRule: { height: 1, opacity: 0.25 },
@@ -423,7 +435,7 @@ const styles = StyleSheet.create({
   choice: { alignItems: 'center', gap: 6, width: 76 },
   dot: { width: 72, height: 72, borderRadius: radius.md, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   dotOn: { borderColor: colors.ink, transform: [{ scale: 1.05 }] },
-  choiceLabel: { fontFamily: fonts.uiMedium, fontSize: 13, color: colors.mute },
+  choiceLabel: { fontFamily: fonts.uiMedium, fontSize: 13, color: colors.mute, textAlign: 'center' },
   choiceLabelOn: { color: colors.ink, fontFamily: fonts.uiSemiBold },
 
   h2: { fontFamily: fonts.serif, fontSize: 22, color: colors.ink },

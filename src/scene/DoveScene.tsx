@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { colors } from '@/theme/tokens';
@@ -29,6 +29,8 @@ export function DoveScene({ mode, card, showFps, onEvent }: Props) {
   const handoff = useMemo(
     () =>
       `window.__POSTLING_Q=${JSON.stringify(showFps ? '?embed&fps' : '?embed')};` +
+      // The scene is a web page, so the phone's text size has to be handed to it.
+      `window.__POSTLING_FS=${Math.min(1.6, Math.max(1, PixelRatio.getFontScale()))};` +
       (first ? `window.__POSTLING_PLAY=${JSON.stringify({ type: 'postcard-play', mode, card: first })};` : '') +
       'true;',
     [mode, first, showFps],

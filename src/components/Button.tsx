@@ -8,8 +8,9 @@ type Props = Omit<PressableProps, 'children'> & {
 };
 
 /**
- * Flat-press button from the Ochre & rust language. Labels never wrap
- * mid-word or overflow: keep them short (Daniel's rule, 2026-12-15).
+ * Flat-press button from the Ochre & rust language. Keep labels short, so
+ * they fit one line (Daniel's rule, 2026-12-15). With larger text turned on
+ * they wrap between words and the button grows, rather than being cut off.
  */
 export function Button({ label, tone = 'ink', disabled, style, ...rest }: Props) {
   return (
@@ -25,7 +26,7 @@ export function Button({ label, tone = 'ink', disabled, style, ...rest }: Props)
         typeof style === 'function' ? style(state) : style,
       ]}
       {...rest}>
-      <Text numberOfLines={1} style={[styles.label, tone === 'ink' ? styles.onInk : tone === 'rust' ? styles.onRust : styles.onGhost]}>
+      <Text style={[styles.label, tone === 'ink' ? styles.onInk : tone === 'rust' ? styles.onRust : styles.onGhost]}>
         {label}
       </Text>
     </Pressable>
@@ -36,6 +37,7 @@ const styles = StyleSheet.create({
   base: {
     minHeight: minTap + 4,
     paddingHorizontal: 24,
+    paddingVertical: 10,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -46,7 +48,7 @@ const styles = StyleSheet.create({
   ghost: { backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1.5, borderBottomWidth: 4 },
   pressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
   disabled: { opacity: 0.45 },
-  label: { fontFamily: fonts.uiSemiBold, fontSize: 17 },
+  label: { fontFamily: fonts.uiSemiBold, fontSize: 17, textAlign: 'center' },
   onInk: { color: colors.bg },
   onRust: { color: colors.rustInk },
   onGhost: { color: colors.ink },

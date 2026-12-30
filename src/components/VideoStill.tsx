@@ -22,7 +22,7 @@ export function VideoStill({ video }: { video: VideoRef }) {
           </Svg>
         </View>
       </View>
-      <Text style={styles.length}>{videoLength(video.seconds)}</Text>
+      <Text style={styles.length} maxFontSizeMultiplier={2}>{videoLength(video.seconds)}</Text>
     </View>
   );
 }

@@ -78,15 +78,16 @@ function show(html: string, name: string) {
   }
 }
 
+// On the page from the start: screen readers only speak up about a message box they already know.
+const toastBox = document.createElement('div');
+toastBox.id = 'toast';
+toastBox.setAttribute('role', 'status');
+document.body.appendChild(toastBox);
 let toastTimer = 0;
 function toast(text: string) {
-  let t = $('toast');
-  if (!t) {
-    t = document.createElement('div');
-    t.id = 'toast';
-    t.setAttribute('role', 'status');
-    document.body.appendChild(t);
-  }
+  const t = toastBox;
+  // An open photo or video covers the page, so the message goes inside it.
+  (document.querySelector('dialog[open]') ?? document.body).appendChild(t);
   t.textContent = text;
   t.classList.add('on');
   clearTimeout(toastTimer);
@@ -183,13 +184,20 @@ function onItsWay() {
   wireElsewhere();
   offerToTell();
 
+  // Only redrawn when it changes, so a screen reader keeps its place.
+  let drawn = '';
   const tick = () => {
     const now = new Date();
-    $('route')!.innerHTML = routeSvg(journeyProgress(iso(v.sentAt), iso(v.arrivesAt), now));
-    $('left')!.textContent =
+    const route = routeSvg(journeyProgress(iso(v.sentAt), iso(v.arrivesAt), now));
+    if (route.match(/\d+ percent/)?.[0] !== drawn) {
+      drawn = route.match(/\d+ percent/)![0];
+      $('route')!.innerHTML = route;
+    }
+    const left =
       now.getTime() >= v.arrivesAt
         ? 'It’s landing now.'
         : `It lands ${arrivalWords(iso(v.arrivesAt), now)}, in ${timeLeftWords(iso(v.arrivesAt), now)}. It stays sealed until then.`;
+    if ($('left')!.textContent !== left) $('left')!.textContent = left;
   };
   tick();
   ticking = window.setInterval(async () => {
@@ -260,7 +268,7 @@ function offerToTell(calendarOnly = false) {
 }
 function told() {
   const box = $('tell');
-  if (box) box.innerHTML = `<p class="done">We’ll tell you here when it lands. You can close this page.</p>`;
+  if (box) box.innerHTML = `<p class="done" role="status" tabindex="-1">We’ll tell you here when it lands. You can close this page.</p>`;
 }
 
 async function addToCalendar() {
@@ -318,6 +326,7 @@ function warmScene() {
   frame = document.createElement('iframe');
   frame.id = 'scene';
   frame.title = 'Your letter arrives';
+  frame.inert = true; // out of reach of keyboards and screen readers until it plays
   frame.allow = 'autoplay';
   frame.src = `${window.__ASSETS}/scene/index.html?embed`;
   document.body.appendChild(frame);
@@ -366,7 +375,11 @@ async function openIt() {
   const play = () => {
     frame?.contentWindow?.postMessage({ type: 'postcard-play', mode: 'open', card: toSceneCard(card) }, location.origin);
     // The scene idles on its sending side; give it a moment to change over before it's seen.
-    window.setTimeout(() => frame?.classList.add('playing'), 700);
+    window.setTimeout(() => {
+      if (!frame) return;
+      frame.inert = false;
+      frame.classList.add('playing');
+    }, 700);
   };
   if (sceneReady) return play();
   // An old phone or a slow line shouldn't keep anyone from their letter.
@@ -466,11 +479,13 @@ async function read(justOpened: boolean) {
 
 function drawHeart(l: Letter) {
   const from = esc(view!.senderName);
-  $('heartBox')!.innerHTML = l.heartedAt ? `<p class="done">You sent ${from} a heart.</p>` : `<button class="btn rust" id="heart">Send ${from} a heart</button>`;
+  $('heartBox')!.innerHTML = l.heartedAt ? `<p class="done" tabindex="-1">You sent ${from} a heart.</p>` : `<button class="btn rust" id="heart">Send ${from} a heart</button>`;
   onTap('heart', async () => {
     await post('heart');
     l.heartedAt = Date.now();
     drawHeart(l);
+    // The button they were on is gone; carry on from what replaced it.
+    $('heartBox')!.querySelector<HTMLElement>('p')?.focus({ preventScroll: true });
   });
 }
 
@@ -478,14 +493,16 @@ function drawHeart(l: Letter) {
 function fullScreen(photos: ImageRef[], at: number, back: HTMLElement) {
   const box = document.createElement('dialog');
   box.className = 'viewer';
-  box.innerHTML = `<img alt=""><div class="bar"><button class="btn dark" id="vClose">Close</button><span id="vCount"></span><button class="btn dark" id="vSave">Save</button></div>`;
+  box.setAttribute('aria-label', 'Photo, full screen');
+  box.innerHTML = `<img alt=""><div class="bar"><button class="btn dark" id="vClose">Close</button>${photos.length > 1 ? '<span class="turn"><button class="btn dark" id="vPrev" aria-label="Previous photo">‹</button><span id="vCount" role="status"></span><button class="btn dark" id="vNext" aria-label="Next photo">›</button></span>' : ''}<button class="btn dark" id="vSave">Save</button></div>`;
   document.body.appendChild(box);
   const img = box.querySelector('img')!;
   const go = (n: number) => {
     at = (n + photos.length) % photos.length;
     img.src = photos[at].uri;
     img.alt = `Photo ${at + 1} of ${photos.length}`;
-    $('vCount')!.textContent = photos.length > 1 ? `${at + 1} of ${photos.length}` : '';
+    const count = $('vCount');
+    if (count) count.textContent = `${at + 1} of ${photos.length}`;
   };
   go(at);
   let x = 0;
@@ -504,6 +521,8 @@ function fullScreen(photos: ImageRef[], at: number, back: HTMLElement) {
     back.focus({ preventScroll: true });
   });
   onTap('vClose', () => box.close());
+  onTap('vPrev', () => go(at - 1));
+  onTap('vNext', () => go(at + 1));
   onTap('vSave', () => savePhoto(photos[at]));
   box.showModal();
 }
@@ -512,6 +531,7 @@ function fullScreen(photos: ImageRef[], at: number, back: HTMLElement) {
 function playVideo(v: VideoRef, back: HTMLElement) {
   const box = document.createElement('dialog');
   box.className = 'viewer film';
+  box.setAttribute('aria-label', 'Video, full screen');
   box.innerHTML = `<div class="bar"><button class="btn dark" id="vClose">Close</button><button class="btn dark" id="vSave">Save</button></div><video controls playsinline poster="${esc(v.poster.uri)}" src="${esc(v.uri)}"></video><p hidden>This browser can’t play the video. Tap Save to keep it, then play it from there.</p>`;
   document.body.appendChild(box);
   const film = box.querySelector('video')!;
