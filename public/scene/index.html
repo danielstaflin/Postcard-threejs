@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Send and open a letter</title>
 <meta name="claude:search" content="A playable 3D prototype of sending and opening a Postling letter. You slide a photo card into a rust envelope, press a wax seal, and a dove carries it away over patchwork fields with a live arrival countdown. On the other side the bird lands, you pull the flap to crack the seal, draw the card out, turn it over and open the photos full screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,16 +25,19 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 .ic svg{width:20px;height:20px}
 #bottom{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 16px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
 #tip{max-width:340px;text-align:center;background:rgba(251,247,240,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:16px;padding:12px 18px;box-shadow:0 2px 0 rgba(42,38,35,.10),inset 0 0 0 1.5px #E2D9CC;transition:opacity .4s,transform .4s}
-#tip b{display:block;font:19px/1.25 'Young Serif',serif;font-weight:400}
-#tip span{display:block;font-size:14px;color:#6B6159;margin-top:2px}
+#tip b{display:block;font:calc(19px*var(--fs,1))/1.25 'Young Serif',serif;font-weight:400}
+#tip span{display:block;font-size:calc(14px*var(--fs,1));color:#6B6159;margin-top:2px}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #tip.off{opacity:0;transform:translateY(10px)}
 #tip.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}@keyframes pop{0%{transform:scale(.85)}100%{transform:scale(1)}}
-.btn{pointer-events:auto;min-height:52px;padding:0 26px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px;white-space:nowrap;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),0 4px 14px rgba(40,30,20,.22);transition:opacity .3s,transform .15s}
+.btn{pointer-events:auto;min-height:52px;padding:0 26px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:600;font-size:calc(17px*var(--fs,1));max-width:100%;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),0 4px 14px rgba(40,30,20,.22);transition:opacity .3s,transform .15s}
 .btn:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.28)}
 .btn.rust{background:var(--rust);color:#FBEFE6}
 .btn.ghost{background:rgba(251,247,240,.92);color:var(--ink);box-shadow:inset 0 0 0 1.5px #E2D9CC}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .hide{display:none!important}
+.btn.alt:not(.show):not(:focus){position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+#hud,#story,#lb{visibility:visible}#hud.off,#story:not(.on),#lb:not(.on),body.embed #hud{visibility:hidden}
 #hint{position:fixed;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;z-index:4;opacity:0;transition:opacity .4s}
 #hint.on{opacity:1}
 #hint i{position:absolute;inset:14px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.25)}
@@ -102,8 +105,8 @@ body.embed .seg,body.embed #again{display:none!important}body.embed #top{justify
 </style>
 </head>
 <body>
-<div id="load">Getting your letter ready…</div>
-<canvas id="gl"></canvas>
+<div id="load" role="status">Getting your letter ready…</div>
+<canvas id="gl" aria-hidden="true"></canvas>
 <div id="vig"></div>
 <div id="top">
   <div class="seg" role="group" aria-label="Side">
@@ -116,9 +119,10 @@ body.embed .seg,body.embed #again{display:none!important}body.embed #top{justify
   </div>
 </div>
 <div id="hint"><i></i></div>
-<svg id="ring" viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" stroke="rgba(255,255,255,.35)"/><circle id="rp" cx="48" cy="48" r="40" stroke="#fff" stroke-dasharray="251.3" stroke-dashoffset="251.3" transform="rotate(-90 48 48)"/></svg>
+<svg id="ring" aria-hidden="true" viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" stroke="rgba(255,255,255,.35)"/><circle id="rp" cx="48" cy="48" r="40" stroke="#fff" stroke-dasharray="251.3" stroke-dashoffset="251.3" transform="rotate(-90 48 48)"/></svg>
 <div id="bottom">
-  <div id="tip" class="off"><b id="tipT"></b><span id="tipS"></span></div>
+  <div id="say" role="status"></div>
+  <div id="tip" class="off" aria-hidden="true"><b id="tipT"></b><span id="tipS"></span></div>
   <div class="row" id="acts"></div>
 </div>
 <div id="hud" class="off">
@@ -600,8 +604,13 @@ function stepRig(dt,snap){const k=snap?1:1-Math.exp(-dt*rig.k);rig.t.lerp(rig.go
    UI helpers
    ========================================================= */
 let scene=S1,phase='',mode='send',sentAt=null;
-function tip(t,s){const el=$('tip');if(!t){el.classList.add('off');return}$('tipT').textContent=t;$('tipS').textContent=s||'';el.classList.remove('off')}
-function acts(list){const el=$('acts');el.innerHTML='';for(const a of list){const b=document.createElement('button');b.className='btn '+(a.cls||'');b.textContent=a.t;b.onclick=()=>{ac();a.f()};el.appendChild(b)}}
+function tip(t,s){const el=$('tip');$('say').textContent=t?t+'. '+(s||''):'';if(!t){el.classList.add('off');return}$('tipT').textContent=t;$('tipS').textContent=s||'';el.classList.remove('off')}
+function acts(list){const el=$('acts');el.innerHTML='';for(const a of list){const b=document.createElement('button');b.className='btn '+(a.cls||'');b.textContent=a.t;b.onclick=()=>{ac();byButton=true;a.f()};el.appendChild(b)}
+ // someone going button by button (VoiceOver, a keyboard) lands on the next one
+ clearTimeout(helpT);if(byButton&&el.firstChild)el.firstChild.focus({preventScroll:true})}
+/* Every drag and hold also has a button. Screen readers and keyboards find it at once; everyone else sees it if they haven't got there after a while. */
+let byButton=false,helpT=0;
+function help(t,f){acts([{t,cls:'ghost alt',f}]);const b=$('acts').firstChild;helpT=setTimeout(()=>b.classList.add('show'),7000)}
 let hintObj=null,hintKind='';
 function hint(obj,kind,dx=0,dy=0){hintObj=obj;hintKind=kind;const h=$('hint');h.className=obj?'on '+kind:'';h.style.setProperty('--dx',dx+'px');h.style.setProperty('--dy',dy+'px')}
 const V=new T.Vector3();
@@ -614,7 +623,7 @@ function ring(p,obj){const r=$('ring');if(p==null){r.classList.remove('on');retu
 const ray=new T.Raycaster(),ndc=new T.Vector2(),tablePl=new T.Plane(new T.Vector3(0,1,0),-.02);
 function tableHit(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam);const p=new T.Vector3();return ray.ray.intersectPlane(tablePl,p)?p:null}
 let drag=null;
-cv.addEventListener('pointerdown',e=>{ac();cv.setPointerCapture(e.pointerId);drag={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,w0:tableHit(e),t:performance.now(),vx:0};onDown(e)});
+cv.addEventListener('pointerdown',e=>{ac();byButton=false;cv.setPointerCapture(e.pointerId);drag={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,w0:tableHit(e),t:performance.now(),vx:0};onDown(e)});
 cv.addEventListener('pointermove',e=>{if(!drag){onHover(e);return}const now=performance.now();drag.vx=(e.clientX-drag.x)/Math.max(1,now-drag.t);drag.t=now;drag.x=e.clientX;drag.y=e.clientY;onMove(e)});
 const up=e=>{if(!drag)return;onUp(e);drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 let tiltX=0,tiltY=0,tX=0,tY=0;function onHover(e){if(e.pointerType==='mouse'){tX=(e.clientY/innerHeight-.5);tY=(e.clientX/innerWidth-.5)}}
@@ -654,19 +663,19 @@ async function startSend(){mode='send';setSeg();scene=S1;resetTable();
  env.setFlap(-PI);setCardY(OUT_Y);
  camGoal(new T.Vector3(0,0,.55),1.02,1.12);stepRig(0,true);
  await fade(0,.7);
- phase='slide';tip('Slide your card in','Drag it up into the envelope');hint(card,'drag',0,-110)}
+ phase='slide';tip('Slide your card in','Drag it up into the envelope');hint(card,'drag',0,-110);help('Slide it in',()=>{if(phase==='slide'){dragGoal=null;cardIn()}})}
 
-async function cardIn(){phase='busy';hint(null);tip();snd('slide');buzz(6);const y0=card.position.y;
+async function cardIn(){phase='busy';acts([]);hint(null);tip();snd('slide');buzz(6);const y0=card.position.y;
  await tween(.32,p=>setCardY(lerp(y0,0,p)),E.out5);
  snd('tick',.8);
  // flap swings over and lands with a little bounce
  await tween(.62,p=>env.setFlap(lerp(-PI,0,p)),E.bounce);
  snd('paper');buzz([8,40,6]);punch(.03,.012);
  camGoal(new T.Vector3(0,0,.05),1.18,.78);
- await wait(.25);phase='seal';tip('Press your seal','Hold your finger on the envelope');hint(env.sB,'hold')}
+ await wait(.25);phase='seal';tip('Press your seal','Hold your finger on the envelope');hint(env.sB,'hold');help('Press the seal',()=>{if(phase==='seal'){pressing=true;stamp.visible=true;hum(true,0);buzz(5)}})}
 
 function sealWorld(){const v=new T.Vector3();env.sB.getWorldPosition(v);return v}
-async function sealDone(){phase='busy';pressing=false;ring(null);hint(null);hum(false);
+async function sealDone(){phase='busy';acts([]);pressing=false;ring(null);hint(null);hum(false);
  const at=sealWorld();snd('thump');buzz([25,30,12]);punch(.07,.035);
  env.blob.scale.setScalar(.001);
  env.sA.scale.set(1,1,1);env.sB.scale.set(1,1,1);
@@ -781,9 +790,9 @@ async function arriveTable(){await fade(1,.35);scene=S1;phase='busy';
  await tween(1.0,p=>{b.position.set(lerp(b0.x,perch.x,p),lerp(b0.y,perch.y,E.io(p))+Math.sin(p*PI)*.3,lerp(b0.z,perch.z,p));b.rotation.y=lerp(PI,PI*2-.45,p);b.rotation.x=lerp(-.45,0,p);st.legs=p;st.flare=clamp((p-.5)/.5,0,1)},E.io);st.flare=0;
  st.rate=0;await tween(.3,p=>{st.spread=1-p;st.amp=lerp(.9,0,p)});st.look=1;snd('coo',.8);
  camGoal(new T.Vector3(0,0,.12),1.12,.82,0,2.4);
- await wait(.6);phase='flap';tip('Lift the flap','Pull it toward you to break the seal');hint(env.sB,'drag',0,110)}
+ await wait(.6);phase='flap';tip('Lift the flap','Pull it toward you to break the seal');hint(env.sB,'drag',0,110);help('Break the seal',()=>{if(phase==='flap')crack()})}
 
-async function crack(){phase='busy';hint(null);tip();
+async function crack(){phase='busy';acts([]);hint(null);tip();
  const at=sealWorld(),a0=env.flap.rotation.x;
  // the snap: a sharp crack, a jolt, chips of wax, a flash of light along the break
  snd('crack');snd('crack',.7);snd('thump',.45);buzz([30,18,45]);punch(.08,.05);
@@ -798,13 +807,13 @@ async function crack(){phase='busy';hint(null);tip();
  await tween(.62,p=>env.setFlap(lerp(-1.35,-PI,p)),E.bounce);
  buzz(8);
  camGoal(new T.Vector3(0,0,.45),1.08,.9);
- await wait(.25);phase='pull';tip('Take the card out','Pull it toward you');hint(card,'drag',0,120)}
+ await wait(.25);phase='pull';tip('Take the card out','Pull it toward you');hint(card,'drag',0,120);help('Take it out',()=>{if(phase==='pull'){dragGoal=null;cardOut()}})}
 
 function cardPose(){const f=Math.tan(cam.fov*PI/360);const d=Math.max(CW/(.86*2*f*cam.aspect),CH/(.55*2*f));
  const dir=new T.Vector3();cam.getWorldDirection(dir);const up=new T.Vector3(0,1,0).applyQuaternion(cam.quaternion);
  return{pos:cam.position.clone().addScaledVector(dir,d).addScaledVector(up,d*f*.12),q:cam.quaternion.clone()}}
 
-async function cardOut(){phase='busy';hint(null);tip();snd('slide');buzz(8);
+async function cardOut(){phase='busy';acts([]);hint(null);tip();snd('slide');buzz(8);
  birdAway();
  const y0=card.position.y;await tween(.25,p=>setCardY(lerp(y0,OUT_Y+.1,p)),E.out5);
  S1.attach(card);const p0=card.position.clone(),q0=card.quaternion.clone();
@@ -956,7 +965,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!manual)fr
  window.__P={applyCard,LOOK,FOLD,get wax(){return wax},frame:(d,r)=>frame(d,r),draw:()=>(fitNear(),R.render(scene,cam)),setManual:m=>manual=m,startOpen,startSend,go:async(p)=>{},get phase(){return phase},env,card,bird,rig,cam,S1,S2,
   press:v=>{pressing=v;if(v)stamp.visible=true},flip:a=>flipA=a,cardIn,crack,cardOut,sendBird,openStory,lightbox,expandBack};
  requestAnimationFrame(loop);
- if(EMBED){document.body.classList.add('embed');
+ if(EMBED){document.body.classList.add('embed');if(window.__POSTLING_FS)document.documentElement.style.setProperty('--fs',window.__POSTLING_FS);
   const play=d=>{if(!d||d.type!=='postcard-play')return;applyCard(d.card||{}).then(()=>{$('fade').style.opacity=1;d.mode==='open'?startOpen():startSend()})};
   addEventListener('message',e=>{let d=e.data;if(typeof d==='string'){try{d=JSON.parse(d)}catch(_){return}}play(d)});
   toHost({type:'postcard-scene',ev:'ready'});

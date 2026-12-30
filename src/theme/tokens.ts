@@ -11,7 +11,8 @@ export const colors = {
   mute: '#6B6159',
   line: '#E2D9CC',
   rust: '#B5532F',
-  rustInk: '#FBEFE6',
+  rustInk: '#FFF9F5', // on rust: 4.7:1, so button labels read well
+  rustText: '#A34725', // rust for words on bone or white: 5:1 or better
   ochre: '#E0A526',
   ochreDark: '#B9861A',
   sage: '#CFE0BE',

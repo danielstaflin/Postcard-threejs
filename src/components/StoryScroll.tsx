@@ -16,7 +16,7 @@ type Props = {
   look: LetterLook;
   from?: string;
   to?: string;
-  onPhoto?: (image: ImageRef) => void;
+  onPhoto?: (image: ImageRef, label: string) => void;
   onVideo?: (video: VideoRef) => void;
 };
 
@@ -27,12 +27,16 @@ export function StoryScroll({ front, story, look, from, to, onPhoto, onVideo }: 
   const type = storyTypes[look.storyType] ?? storyTypes.serif;
   const font = type.font;
 
+  // Screen readers get "Photo 2 of 5": we can't know what's in it, but they can keep their place.
+  const all = story.flatMap((b) => (b.kind === 'photo' ? [b.image] : b.kind === 'photoPair' ? [b.left, b.right] : []));
+  const nameOf = (image: ImageRef) => (all.length > 1 ? `Photo ${all.indexOf(image) + 1} of ${all.length}` : 'Photo');
+
   const photo = (image: ImageRef, key: string, style?: object, caption?: boolean) => (
     <Pressable
       key={key}
-      onPress={() => onPhoto?.(image)}
+      onPress={() => onPhoto?.(image, nameOf(image))}
       accessibilityRole="imagebutton"
-      accessibilityLabel="Photo. Opens full screen"
+      accessibilityLabel={`${nameOf(image)}. Opens full screen`}
       style={[styles.photoWrap, style]}>
       <Image source={{ uri: image.uri }} style={[styles.photo, { aspectRatio: image.width / image.height || 4 / 3 }]} contentFit="cover" />
       {caption && <FrontCaption from={from ?? ''} to={to ?? ''} />}
@@ -59,6 +63,8 @@ export function StoryScroll({ front, story, look, from, to, onPhoto, onVideo }: 
                 tintColor={ink}
                 style={{ width: '100%', aspectRatio: b.image.width / b.image.height || 2 }}
                 contentFit="contain"
+                accessible
+                accessibilityRole="image"
                 accessibilityLabel="Handwritten note"
               />
             );

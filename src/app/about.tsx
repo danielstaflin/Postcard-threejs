@@ -51,7 +51,9 @@ export default function About() {
           Your letters are kept only so the person you send them to can open them. Postling has no accounts: this phone holds a private key that stands in for one.
         </Text>
         <Button label="Privacy policy" tone="ghost" onPress={() => Linking.openURL(`${config.linkBase}/privacy`)} />
+        <Button label="Terms" tone="ghost" onPress={() => Linking.openURL(`${config.linkBase}/terms`)} />
         <Button label="Help and contact" tone="ghost" onPress={() => Linking.openURL(`${config.linkBase}/support`)} />
+        <Button label="Credits and licences" tone="ghost" onPress={() => router.push('/credits')} />
         <Button label={busy ? 'Deleting…' : 'Delete my data'} tone="ghost" onPress={deleteAll} disabled={busy} />
       </ScrollView>
     </SafeAreaView>

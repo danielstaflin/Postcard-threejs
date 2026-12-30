@@ -51,7 +51,7 @@ export function EnvelopePreview({ look, senderName, recipientLabel, focus }: Pro
   const envY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, 112] });
 
   return (
-    <View style={styles.stage} accessibilityLabel={`Preview: ${env.label} envelope with a ${seal.label.toLowerCase()} seal, ${paper.label.toLowerCase()} paper`}>
+    <View style={styles.stage} accessible accessibilityRole="image" accessibilityLabel={`Preview: ${env.label} envelope with a ${seal.label.toLowerCase()} seal, ${paper.label.toLowerCase()} paper`}>
       <View style={styles.shadow} />
       <Animated.View style={[styles.layer, styles.letter, { transform: [{ translateY: letterY }, { scale: pop }] }]}>
         <Svg width="78%" height="100%" viewBox="0 0 250 170">

@@ -14,7 +14,7 @@ export function TopBar({ title, close, onBack }: { title?: string; close?: boole
           <Path d={close ? 'M6 6l12 12M18 6L6 18' : 'M15 5l-7 7 7 7'} />
         </Svg>
       </Pressable>
-      <Text style={styles.title} numberOfLines={1}>
+      <Text style={styles.title} numberOfLines={2} accessibilityRole={title ? 'header' : undefined}>
         {title}
       </Text>
       <View style={styles.icon} />

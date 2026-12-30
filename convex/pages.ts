@@ -17,21 +17,38 @@ h1{font:400 34px/1.2 Georgia,serif;margin:0 0 8px}
 h2{font:400 22px/1.3 Georgia,serif;margin:32px 0 8px}
 p,li{color:#3d3631}
 .muted{color:#6B6159;font-size:15px}
-a{color:#B5532F}
+a{color:#A34725}
 </style></head><body><main>${body}</main></body></html>`,
     { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } },
   );
 
+const env = (k: string) => (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env[k]?.trim();
+
 const contact = () => {
-  const email = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SUPPORT_EMAIL;
+  const email = env('SUPPORT_EMAIL');
   return email ? `<a href="mailto:${email}">${email}</a>` : 'the contact address on our App Store page';
+};
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/**
+ * Who runs Postling, from the deployment's OPERATOR_NAME and OPERATOR_ADDRESS
+ * settings (the address may use " | " for line breaks). Until they are set,
+ * the pages give only the contact address.
+ */
+const operator = () => {
+  const name = env('OPERATOR_NAME');
+  const address = env('OPERATOR_ADDRESS');
+  if (!name) return `<p>Postling is run from Denmark. You can reach the person responsible at ${contact()}.</p>`;
+  const lines = [name, ...(address ? address.split('|').map((l) => l.trim()) : [])].map(esc).join('<br>');
+  return `<p>${lines}<br>${contact()}</p>`;
 };
 
 export const privacy = httpAction(async () =>
   page(
     'Privacy policy',
     `<h1>Privacy policy</h1>
-<p class="muted">Last updated 27 December 2026</p>
+<p class="muted">Last updated 30 December 2026</p>
 <p>Postling sends slow letters between people. We keep only what is needed to deliver your letters, and we never sell it, show ads or track you across other apps or websites.</p>
 
 <h2>What we keep</h2>
@@ -44,6 +61,14 @@ export const privacy = httpAction(async () =>
 </ul>
 <p>We do not collect your contacts, location, email address or phone number, and Postling has no analytics or advertising tools.</p>
 
+<h2>Why we may use it</h2>
+<ul>
+<li><b>To deliver your letters</b>, keep them yours and tell you when one lands. We need this to give you the service you asked for (GDPR article 6(1)(b)).</li>
+<li><b>The name of the person a letter is for</b>, which you type in. We keep it so the letter can show who it is for; that is in your and their legitimate interest (article 6(1)(f)).</li>
+<li><b>To keep Postling safe:</b> to check letters for words we don't allow, to look at letters that are reported, and to remove letters and stop senders who break the <a href="/terms">terms</a>. That is our legitimate interest in a safe service (article 6(1)(f)).</li>
+</ul>
+<p>We don't ask for your consent for any of this, and we don't use your letters for anything else.</p>
+
 <h2>Who can see a letter</h2>
 <p>Only you, and the first person who opens its link and says it is for them. Anyone else who opens a forwarded link is turned away. That person can use a private link of their own to read the letter on their other devices. Before a letter lands, only who it is from is shown, never what is inside. We look at a letter's content only if it is reported to us.</p>
 
@@ -54,10 +79,13 @@ export const privacy = httpAction(async () =>
 <p>Until you delete it. In the app, go to <b>About and privacy &rsaquo; Delete my data</b> to remove every letter you sent (with its photos and videos), your name and your blocks straight away. Letters you sent then disappear for the people who got them too.</p>
 
 <h2>Children</h2>
-<p>Postling is not meant for children under 13 on their own. Children can use it together with a parent.</p>
+<p>You need to be 13 or older to use Postling. If you are under 15, ask a parent first. Younger children can write letters together with a parent, on the parent's phone.</p>
 
 <h2>Your rights</h2>
 <p>You can ask us what we hold about you, or to correct or delete it, by writing to ${contact()}. If you are in the EU or UK you can also complain to your data protection authority.</p>
+
+<h2>Who is responsible</h2>
+${operator()}
 
 <h2>Changes</h2>
 <p>If this policy changes, we will update this page and the date at the top.</p>`,
@@ -79,6 +107,48 @@ export const support = httpAction(async () =>
 <h2>Deleting your data</h2>
 <p>Go to <b>About and privacy &rsaquo; Delete my data</b>. See the <a href="/privacy">privacy policy</a> for what that removes.</p>
 <h2>Contact</h2>
-<p>Write to ${contact()}. We usually answer within two days.</p>`,
+<p>Write to ${contact()}. We usually answer within two days.</p>
+<p class="muted"><a href="/terms">Terms</a> · <a href="/privacy">Privacy policy</a></p>`,
+  ),
+);
+
+export const terms = httpAction(async () =>
+  page(
+    'Terms',
+    `<h1>Terms</h1>
+<p class="muted">Last updated 30 December 2026</p>
+<p>Postling is for sending kind, personal letters to people you know. By sending a letter you agree to these terms. They are short, so please read them.</p>
+
+<h2>Who can use Postling</h2>
+<p>You need to be 13 or older. If you are under 15, ask a parent first. Postling is free.</p>
+
+<h2>What you may send</h2>
+<p>Send only what you would be glad for the person to keep. Don't send letters that:</p>
+<ul>
+<li>harass, threaten, bully or frighten someone, or that the person has asked you not to send</li>
+<li>attack people for who they are, such as their race, religion, sexuality, gender or disability</li>
+<li>contain nudity or sexual content, or any sexual content involving a child</li>
+<li>show or encourage violence, self-harm or anything illegal</li>
+<li>use photos, videos or words you don't have the right to share, or that show someone who would not want to be in them</li>
+<li>are spam, ads, scams or links meant to trick someone</li>
+</ul>
+<p>We don't tolerate any of this. Postling checks the words in every letter and holds back letters with words we don't allow.</p>
+
+<h2>Blocking and reporting</h2>
+<p>At the bottom of every letter you get, <b>Report or block</b> lets you report it to us, block its sender, or both. Blocking hides every letter from that sender and stops new ones from opening for you. The sender isn't told.</p>
+
+<h2>What we remove</h2>
+<p>We look at every report within a day. If a letter breaks these terms, we delete it for everyone. If someone breaks them on purpose or more than once, we delete all their letters and stop them sending more. We may also remove letters we find in other ways that break these terms, and we report illegal content to the police where the law asks us to.</p>
+
+<h2>Your letters</h2>
+<p>What you put in a letter stays yours. You let us store it and show it to the person it is for, only so Postling can deliver it. You can delete everything you sent under <b>About and privacy &rsaquo; Delete my data</b>.</p>
+
+<h2>The service</h2>
+<p>We work hard to deliver every letter on time, but Postling is offered as it is, and we can't promise it will never be down or late. We may change or stop Postling; if we stop it, we will tell you first so you can save your letters. Nothing in these terms takes away rights you have by law as a consumer.</p>
+
+<h2>Changes and contact</h2>
+<p>If these terms change, we update this page and the date at the top. Questions go to ${contact()}.</p>
+${operator()}
+<p class="muted"><a href="/privacy">Privacy policy</a> · <a href="/support">Help</a></p>`,
   ),
 );

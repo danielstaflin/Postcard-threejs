@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -50,7 +50,7 @@ export default function Sent() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.center}>
+      <ScrollView contentContainerStyle={styles.center}>
         <Pigeon size={120} />
         <Text style={styles.h1} accessibilityRole="header">
           {shared ? `On its way to ${card?.recipientLabel ?? '…'}` : `Sealed for ${card?.recipientLabel ?? '…'}`}
@@ -62,7 +62,7 @@ export default function Sent() {
               : `Now send ${card.recipientLabel} the link in any chat, so the dove can find them. It lands ${arrivalWords(card.arrivesAt)}.`}
           </Text>
         )}
-      </View>
+      </ScrollView>
       <View style={styles.actions}>
         {!shared && card && <Button label="Send the link" tone="rust" onPress={() => share(card)} />}
         <Button label="Follow the dove" tone={shared ? 'rust' : 'ink'} onPress={() => leave(() => router.replace({ pathname: '/c/[code]', params: { code } }))} />
@@ -74,7 +74,7 @@ export default function Sent() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg, padding: 20 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   h1: { fontFamily: fonts.serif, fontSize: 30, color: colors.ink, textAlign: 'center' },
   body: { fontFamily: fonts.ui, fontSize: 18, color: colors.mute, textAlign: 'center', lineHeight: 26 },
   actions: { gap: 12 },

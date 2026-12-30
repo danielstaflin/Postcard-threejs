@@ -8,7 +8,7 @@ import { saveToPhotos } from '@/lib/saveToPhotos';
 import { colors, fonts, minTap, radius } from '@/theme/tokens';
 
 /** A photo on the whole screen, with Save to keep it on the phone. */
-export function PhotoViewer({ image, onClose }: { image: ImageRef | null; onClose: () => void }) {
+export function PhotoViewer({ image, label = 'Photo', onClose }: { image: ImageRef | null; label?: string; onClose: () => void }) {
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -27,7 +27,7 @@ export function PhotoViewer({ image, onClose }: { image: ImageRef | null; onClos
   return (
     <Modal visible={!!image} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.back}>
-        {image && <Image source={{ uri: image.uri }} style={StyleSheet.absoluteFill} contentFit="contain" />}
+        {image && <Image source={{ uri: image.uri }} style={StyleSheet.absoluteFill} contentFit="contain" accessible accessibilityRole="image" accessibilityLabel={label} />}
         <SafeAreaView style={styles.bar} edges={['top', 'bottom']} pointerEvents="box-none">
           <Pressable onPress={onClose} style={styles.btn} accessibilityRole="button" accessibilityLabel="Close">
             <Text style={styles.btnText}>Close</Text>
