@@ -63,3 +63,10 @@ A card's link opens the whole letter in any browser: `web/letter` (the page), se
 - The recipient's private link (`/c/<code>#<pass>`) opens it on their other devices or in the app. The sender can let the plain link work once more (`cards.release`).
 - When it lands they get a browser notification where that works, and a calendar alert everywhere else (iPhones).
 - `npm test` covers who may read what.
+
+## The front page
+
+`<site>/` is a small page with the film and the way to the App Store: `web/home`, served by `convex/home.ts`. After editing it, run `npm run letter:build` and deploy Convex. Two deployment settings fill it in:
+
+- `npm run home:film` puts `web/home/film.mp4` in file storage and sets `HOME_FILM`. The film's photos are CC BY 2.0, so the credit at the foot of the page must stay with it.
+- On release day: `npx convex env set APP_STORE_URL https://apps.apple.com/app/id6852479477`. Until then the page says "Coming soon to the App Store". Setting it also turns on the "Write one back" link at the end of a letter in the browser.

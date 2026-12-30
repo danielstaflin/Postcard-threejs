@@ -1,6 +1,6 @@
-// Packs the letter page (web/letter) and the dove scene (public/scene) into
-// convex/letterAssets.generated.js, which convex/letterPage.ts serves. Run
-// `npm run letter:build` after editing either, then deploy Convex.
+// Packs the letter page (web/letter), the front page (web/home) and the dove scene (public/scene) into
+// convex/letterAssets.generated.js, which convex/letterPage.ts and convex/home.ts serve. Run
+// `npm run letter:build` after editing any of them, then deploy Convex.
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -37,6 +37,12 @@ const fonts = ['YoungSerif_400Regular', 'Figtree_400Regular', 'Figtree_500Medium
 for (const f of fonts) add(`fonts/${f}.woff2`, read(`web/letter/fonts/${f}.woff2`));
 add('preview.jpg', read('web/letter/preview.jpg'));
 add('icon.png', read('web/letter/icon.png'));
+
+// The front page. Its film is too big to pack: scripts/upload-home-film.mjs puts it in file storage.
+const homeCss = await build({ entryPoints: [join(root, 'web/home/home.css')], minify: true, write: false, external: ['fonts/*'], bundle: true, target: ['safari14', 'chrome87'] });
+add('home.css', homeCss.outputFiles[0].contents);
+add('home.html', read('web/home/index.html'));
+add('film.jpg', read('web/home/film.jpg'));
 
 // The scene, with our own copy of its fonts instead of Google's.
 const faces = [

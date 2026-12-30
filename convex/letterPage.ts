@@ -1,5 +1,6 @@
 import { internal } from './_generated/api';
 import { httpAction, type ActionCtx } from './_generated/server';
+import { appStoreUrl } from './home';
 import { imagesOf, videosOf } from './letter';
 import { assetVersion, assets } from './letterAssets.generated';
 
@@ -139,7 +140,7 @@ function page(req: Request, view: View | null, key: string | null) {
 </head>
 <body>
 <main id="app"><noscript><h1>${title}</h1><p>Turn on JavaScript in your browser to open it.</p></noscript></main>
-<script>window.__LETTER=${state};window.__ASSETS=${JSON.stringify(v)}</script>
+<script>window.__LETTER=${state};window.__ASSETS=${JSON.stringify(v)};window.__STORE=${JSON.stringify(appStoreUrl())}</script>
 <script src="${v}/letter.js"></script>
 </body>
 </html>`;

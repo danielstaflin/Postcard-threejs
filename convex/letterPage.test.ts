@@ -224,3 +224,30 @@ test('only real videos of a sendable size and number are accepted, and deleting 
   expect(await t.run((ctx) => ctx.storage.getUrl(stored.video))).toBeNull();
   expect(await t.run((ctx) => ctx.storage.getUrl(stored.photo))).toBeNull();
 });
+
+test('the front page and “Write one back” wait for the App Store address', async () => {
+  const t = convexTest(schema, modules);
+  const code = await sendCard(t);
+  const pages = async () => [await (await t.fetch('/')).text(), await (await t.fetch(`/c/${code}`)).text()];
+
+  let [front, letter] = await pages();
+  expect(front).toContain('Coming soon to the App Store');
+  expect(front).toContain('Meaghan O’Malley');
+  expect(front).not.toContain('{{');
+  expect(front).not.toContain('<video');
+  expect(letter).toContain('window.__STORE=null');
+
+  const film = await t.run((ctx) => ctx.storage.store(clip()));
+  vi.stubEnv('HOME_FILM', film);
+  vi.stubEnv('APP_STORE_URL', 'https://apps.apple.com/app/id6852479477');
+  [front, letter] = await pages();
+  expect(front).toContain('href="https://apps.apple.com/app/id6852479477"');
+  expect(front).toContain('<video');
+  expect(letter).toContain('window.__STORE="https://apps.apple.com/app/id6852479477"');
+
+  vi.stubEnv('APP_STORE_URL', 'javascript:alert(1)');
+  [front, letter] = await pages();
+  expect(front).toContain('Coming soon');
+  expect(letter).toContain('window.__STORE=null');
+  vi.unstubAllEnvs();
+});

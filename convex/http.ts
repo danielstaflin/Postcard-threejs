@@ -1,9 +1,13 @@
 import { httpRouter } from 'convex/server';
 
+import { home } from './home';
 import * as letterPage from './letterPage';
 import { privacy, support } from './pages';
 
 const http = httpRouter();
+
+// Postling's front page: see convex/home.ts.
+http.route({ path: '/', method: 'GET', handler: home });
 
 // The letter, in any browser: see convex/letterPage.ts.
 http.route({ pathPrefix: '/c/', method: 'GET', handler: letterPage.get });

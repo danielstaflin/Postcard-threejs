@@ -10,6 +10,7 @@
 
 import type * as cards from "../cards.js";
 import type * as delivery from "../delivery.js";
+import type * as home from "../home.js";
 import type * as http from "../http.js";
 import type * as letter from "../letter.js";
 import type * as letterPage from "../letterPage.js";
@@ -29,6 +30,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   cards: typeof cards;
   delivery: typeof delivery;
+  home: typeof home;
   http: typeof http;
   letter: typeof letter;
   letterPage: typeof letterPage;
