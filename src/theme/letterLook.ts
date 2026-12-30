@@ -15,8 +15,8 @@ function shadeHex(hex: string, f: number): string {
 const env = (label: string, base: string, onColor: string): Swatch => ({ label, base, light: shadeHex(base, 1.12), dark: shadeHex(base, 0.84), onColor });
 
 export const envelopes = {
-  rust: { label: 'Rust', base: '#B5532F', light: '#C9683F', dark: '#9A4526', onColor: '#FBEFE6' },
-  terracotta: env('Terracotta', '#C77B58', '#FBF1EA'),
+  rust: { label: 'Rust', base: '#B5532F', light: '#C9683F', dark: '#9A4526', onColor: '#FFF9F5' },
+  terracotta: env('Terracotta', '#C77B58', '#2A2623'),
   ochre: env('Ochre', '#C8922E', '#2A2623'),
   sand: { label: 'Sand', base: '#CDB48E', light: '#D9C4A3', dark: '#BFA67E', onColor: '#2A2623' },
   cream: env('Cream', '#EAE0CC', '#2A2623'),

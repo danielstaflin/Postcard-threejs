@@ -73,6 +73,12 @@ export function CardBackEditor({ story, pending, look, senderName, onChange, onA
     setSelected(null);
     onChange(story.filter((_, j) => j !== i));
   };
+  /** "Photo 2", counting only its own kind, so screen readers can tell them apart. */
+  const nameOf = (i: number) => {
+    const kind = story[i].kind;
+    const n = story.slice(0, i + 1).filter((b) => b.kind === kind).length;
+    return `${{ photo: 'Photo', photoPair: 'Photo pair', video: 'Video', handwriting: 'Handwriting', text: 'Words' }[kind]} ${n}`;
+  };
   const setText = (i: number, text: string) => onChange(story.map((b, j) => (j === i && b.kind === 'text' ? { ...b, text } : b)));
 
   const img = (image: ImageRef, style?: object) => (
@@ -81,7 +87,7 @@ export function CardBackEditor({ story, pending, look, senderName, onChange, onA
 
   const placeholders = (at: number) =>
     pending && pending.at === at ? (
-      <View style={styles.pending} accessibilityLabel={pending.video ? 'Getting your video ready' : `Getting ${pending.count} photos ready`}>
+      <View style={styles.pending}>
         {Array.from({ length: Math.min(pending.count, 3) }, (_, k) => (
           <View key={k} style={styles.pendingBox}>
             <ActivityIndicator color={ink} />
@@ -104,25 +110,34 @@ export function CardBackEditor({ story, pending, look, senderName, onChange, onA
       {inserter(0)}
       {story.map((b, i) => (
         <View key={i}>
-          <Pressable
-            style={[styles.block, selected === i && styles.blockOn]}
-            onPress={() => b.kind !== 'text' && setSelected(selected === i ? null : i)}
-            disabled={b.kind === 'text'}
-            accessibilityRole={b.kind === 'text' ? undefined : 'button'}
-            accessibilityLabel={b.kind === 'text' ? undefined : 'Arrange this'}>
-            {b.kind === 'text' ? (
+          {b.kind === 'text' ? (
+            // Not a Pressable: that would hide the field inside it from VoiceOver.
+            <View style={styles.block}>
               <TextInput
                 value={b.text}
                 onChangeText={(t) => setText(i, t)}
                 placeholder="Write something…"
-                placeholderTextColor={ink + '66'}
+                placeholderTextColor={ink + 'B3'}
                 style={[styles.words, { color: ink, fontFamily: type.font, fontSize: type.size, lineHeight: Math.round(type.size * 1.4) }]}
                 multiline
                 autoFocus={focusAt === i}
                 onFocus={() => setFocusAt(null)}
                 accessibilityLabel="Words on the card"
               />
-            ) : b.kind === 'handwriting' ? (
+              <Pressable onPress={() => remove(i)} style={styles.remove} accessibilityRole="button" accessibilityLabel="Remove these words" hitSlop={8}>
+                <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={colors.bg} strokeWidth={3} strokeLinecap="round">
+                  <Path d="M6 6l12 12M18 6L6 18" />
+                </Svg>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              style={[styles.block, selected === i && styles.blockOn]}
+              onPress={() => setSelected(selected === i ? null : i)}
+              accessibilityRole="button"
+              accessibilityLabel={`${nameOf(i)}. Move or remove it`}
+              accessibilityState={{ expanded: selected === i }}>
+            {b.kind === 'handwriting' ? (
               <Image
                 source={{ uri: b.image.uri }}
                 tintColor={ink}
@@ -140,18 +155,12 @@ export function CardBackEditor({ story, pending, look, senderName, onChange, onA
             ) : (
               img(b.image)
             )}
-            {b.kind === 'text' && (
-              <Pressable onPress={() => remove(i)} style={styles.remove} accessibilityRole="button" accessibilityLabel="Remove these words" hitSlop={8}>
-                <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={colors.bg} strokeWidth={3} strokeLinecap="round">
-                  <Path d="M6 6l12 12M18 6L6 18" />
-                </Svg>
-              </Pressable>
-            )}
-          </Pressable>
+            </Pressable>
+          )}
           {selected === i && (
             <View style={styles.tools}>
-              <Tool label="Up" onPress={() => move(i, -1)} disabled={i === 0} />
-              <Tool label="Down" onPress={() => move(i, 1)} disabled={i === story.length - 1} />
+              <Tool label="Up" says="Move up" onPress={() => move(i, -1)} disabled={i === 0} />
+              <Tool label="Down" says="Move down" onPress={() => move(i, 1)} disabled={i === story.length - 1} />
               {b.kind === 'photoPair' ? (
                 <>
                   <Tool label="Swap" onPress={() => swapPair(i)} />
@@ -202,15 +211,16 @@ function Inserter({ open, onToggle, onPick, ink, empty }: { open: boolean; onTog
   );
 }
 
-function Tool({ label, onPress, disabled, danger }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
+function Tool({ label, says, onPress, disabled, danger }: { label: string; says?: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [styles.tool, disabled && { opacity: 0.35 }, pressed && { transform: [{ translateY: 1 }] }]}
       accessibilityRole="button"
+      accessibilityLabel={says ?? label}
       accessibilityState={{ disabled: !!disabled }}>
-      <Text style={[styles.toolText, danger && { color: colors.rust }]} numberOfLines={1}>
+      <Text style={[styles.toolText, danger && { color: '#F0A27C' }]}>
         {label}
       </Text>
     </Pressable>
@@ -220,7 +230,7 @@ function Tool({ label, onPress, disabled, danger }: { label: string; onPress: ()
 function Chip({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.chip, pressed && { transform: [{ translateY: 2 }] }]} accessibilityRole="button" accessibilityLabel={`Add ${label.toLowerCase()}`}>
-      <Text style={styles.chipText} numberOfLines={1}>
+      <Text style={styles.chipText}>
         {label}
       </Text>
     </Pressable>
@@ -243,11 +253,11 @@ const styles = StyleSheet.create({
   block: { position: 'relative', borderRadius: radius.sm + 4, padding: 0 },
   blockOn: { outlineWidth: 3, outlineColor: colors.ochre, outlineStyle: 'solid', outlineOffset: 3 },
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', paddingTop: 10 },
-  tool: { minHeight: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.ink, justifyContent: 'center' },
+  tool: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.ink, justifyContent: 'center' },
   toolText: { fontFamily: fonts.uiSemiBold, fontSize: 14, color: colors.bg },
   pending: { gap: 8, paddingVertical: 8, alignItems: 'center' },
   pendingBox: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.sm, backgroundColor: 'rgba(42,38,35,.07)', alignItems: 'center', justifyContent: 'center' },
-  pendingText: { fontFamily: fonts.uiMedium, fontSize: 15, opacity: 0.75 },
+  pendingText: { fontFamily: fonts.uiMedium, fontSize: 15, opacity: 0.85 },
   photo: { width: '100%', borderRadius: radius.sm, backgroundColor: colors.bg2 },
   pair: { flexDirection: 'row', gap: 10 },
   half: { flex: 1, aspectRatio: 1 },
@@ -267,9 +277,9 @@ const styles = StyleSheet.create({
   sign: { fontSize: 20, textAlign: 'right', paddingHorizontal: 4, paddingVertical: 8, opacity: 0.9 },
   plusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40 },
   plusLine: { flex: 1, height: 1, opacity: 0.12 },
-  plus: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', opacity: 0.45 },
+  plus: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', opacity: 0.7 },
   menu: { paddingVertical: 12, gap: 10, alignItems: 'center' },
-  hint: { fontFamily: fonts.uiMedium, fontSize: 16, opacity: 0.7 },
+  hint: { fontFamily: fonts.uiMedium, fontSize: 16, opacity: 0.85 },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' },
   chip: {
     minHeight: 44,

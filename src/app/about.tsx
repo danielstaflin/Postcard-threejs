@@ -52,6 +52,7 @@ export default function About() {
         </Text>
         <Button label="Privacy policy" tone="ghost" onPress={() => Linking.openURL(`${config.linkBase}/privacy`)} />
         <Button label="Help and contact" tone="ghost" onPress={() => Linking.openURL(`${config.linkBase}/support`)} />
+        <Button label="Credits and licences" tone="ghost" onPress={() => router.push('/credits')} />
         <Button label={busy ? 'Deleting…' : 'Delete my data'} tone="ghost" onPress={deleteAll} disabled={busy} />
       </ScrollView>
     </SafeAreaView>

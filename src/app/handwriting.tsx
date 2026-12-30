@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -26,6 +26,13 @@ export default function Handwriting() {
   const [step, setStep] = useState<Step>({ kind: 'start' });
   const paper = papers[draft.look.paper];
   const ink = paper.dark ? inks[draft.look.ink].onNight : inks[draft.look.ink].color;
+
+  // The screen changes by itself while the ink is lifted, so say so.
+  useEffect(() => {
+    if (step.kind === 'lifting') AccessibilityInfo.announceForAccessibility('Lifting the ink off the paper');
+    if (step.kind === 'done') AccessibilityInfo.announceForAccessibility('Your handwriting is ready to add');
+    if (step.kind === 'failed') AccessibilityInfo.announceForAccessibility(step.why);
+  }, [step]);
 
   const take = async (from: 'camera' | 'library') => {
     try {
@@ -68,6 +75,8 @@ export default function Handwriting() {
                 tintColor={ink}
                 style={{ width: '100%', aspectRatio: step.ink.width / step.ink.height }}
                 contentFit="contain"
+                accessible
+                accessibilityRole="image"
                 accessibilityLabel="Your handwriting on the card"
               />
             </View>
@@ -83,7 +92,7 @@ export default function Handwriting() {
           </View>
         ) : (
           <>
-            <Text style={styles.h1}>Write it on paper</Text>
+            <Text style={styles.h1} accessibilityRole="header">Write it on paper</Text>
             {step.kind === 'failed' ? <Text style={[styles.body, styles.warn]}>{step.why}</Text> : null}
             <View style={styles.tips}>
               <Tip n="1" text="Write with a dark pen on plain, light paper." />
@@ -102,7 +111,7 @@ export default function Handwriting() {
 function Tip({ n, text }: { n: string; text: string }) {
   return (
     <View style={styles.tip}>
-      <Text style={styles.tipN}>{n}</Text>
+      <Text maxFontSizeMultiplier={1} style={styles.tipN} maxFontSizeMultiplier={1.2}>{n}</Text>
       <Text style={[styles.body, { flex: 1 }]}>{text}</Text>
     </View>
   );
@@ -113,7 +122,7 @@ const styles = StyleSheet.create({
   page: { padding: 20, gap: 16, paddingBottom: 40 },
   h1: { fontFamily: fonts.serif, fontSize: 28, color: colors.ink },
   body: { fontFamily: fonts.ui, fontSize: 17, lineHeight: 24, color: colors.ink },
-  warn: { color: colors.rust },
+  warn: { color: colors.rustText },
   tips: { gap: 12, marginVertical: 8 },
   tip: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   tipN: {

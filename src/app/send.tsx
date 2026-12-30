@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Alert, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TopBar } from '@/components/TopBar';
@@ -52,6 +52,7 @@ export default function Send() {
   const onEvent = async (e: SceneEvent) => {
     if (e.ev !== 'sent' || sending.current || !draft.front) return;
     sending.current = true;
+    AccessibilityInfo.announceForAccessibility('The dove has your letter. Sending it now.');
     try {
       const sent = await service.send(
         {
