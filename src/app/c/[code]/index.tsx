@@ -157,6 +157,7 @@ export default function CardLink() {
           <Text style={[styles.body, { color: colors.rustText }]}>{sealed.recipientLabel} won’t know it’s coming until you send the link.</Text>
         )}
         {mine && sealed.claimed && <LinkAgain card={sealed} onDone={load} />}
+        <Button label="Go home" tone="ghost" onPress={() => router.dismissTo('/')} />
         {__DEV__ && service.landNow && (
           <Button
             label="Test: let it land now"
