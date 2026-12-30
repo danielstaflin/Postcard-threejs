@@ -39,6 +39,8 @@ export default defineSchema({
     keyHash: v.string(),
     name: v.optional(v.string()),
     pushToken: v.optional(v.string()),
+    /** Set by convex/moderation.ts when someone broke the terms: they can't send letters any more. */
+    banned: v.optional(v.boolean()),
   }).index('by_keyHash', ['keyHash']),
 
   cards: defineTable({
