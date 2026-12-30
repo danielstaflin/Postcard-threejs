@@ -17,7 +17,7 @@ h1{font:400 34px/1.2 Georgia,serif;margin:0 0 8px}
 h2{font:400 22px/1.3 Georgia,serif;margin:32px 0 8px}
 p,li{color:#3d3631}
 .muted{color:#6B6159;font-size:15px}
-a{color:#B5532F}
+a{color:#A34725}
 </style></head><body><main>${body}</main></body></html>`,
     { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } },
   );
