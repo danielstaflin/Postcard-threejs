@@ -17,11 +17,14 @@ Drafts in the new look are in the project Library, `app-store/drafts-new-look/po
 
 | | Line | Screen in the new look |
 | --- | --- | --- |
-| 1 | Send a real letter | the sealed envelope |
-| 2 | Write on the back | the card being written |
-| 3 | Seal it with wax | the seal |
-| 4 | A dove carries it | the letter in the air |
-| 5 | It opens when it lands | the opened card |
-| 6 | Keep every one | the shelf |
+| 1 | Send a real letter. | the front page, with a dove in the air |
+| 2 | Write on the back. | the words |
+| 3 | Dress the envelope. | colours, wax and seal |
+| 4 | Seal it with wax. | the seal being pressed |
+| 5 | A dove carries it. | the letter on its way |
+| 6 | It opens when it lands. | the sealed letter that has arrived |
+| 7 | Keep every one. | the shelf |
+
+One picture with a real photo on the front of a card is still missing. It waits for a photo we know the rights to.
 
 Large, sharp stills come from the app's own 3D scene (`scripts/store/capture-scene.mjs`), never from enlarged film frames.
