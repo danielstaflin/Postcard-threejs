@@ -1,5 +1,25 @@
-Postling has no sign-in. To try sending: tap Write a card, add a front photo, tap Next twice, choose "In 2 minutes" and tap Seal it. Press and hold the wax to seal; the dove takes the letter. You can share the link with yourself.
+WHAT POSTLING IS
+A way to send a photo card as a slow, sealed letter to someone you know. You write it, seal it with wax and a dove carries it. It opens when it lands. The app is free and sells nothing. There is no sign-in and no account.
 
-To try receiving: open this test letter link on the device, which lands right away: TEST_LINK. Tap the dove scene to pull the flap, crack the seal, pull the card out and turn it over.
+TO TRY RECEIVING
+Open one of these test letter links on the iPhone. They have already landed. Each link belongs to the first phone that opens it, so please take the next one on another device:
+TEST_LINKS
+Pull the flap, crack the seal, pull the card out and turn it over.
 
-Report, block and data deletion are at the bottom of a received letter and under About and privacy on the home screen.
+TO TRY SENDING
+Tap Write a card, add a front photo, tap Next twice, choose "In 2 minutes" and tap Seal it. Press and hold the wax to seal; the dove takes the letter. You get a link to send in any app, and you can send it to yourself. Until it lands it stays sealed.
+
+SAFETY
+A letter can only be opened by the person it was sent to. Report and block are at the bottom of a received letter. Letters with words we don't allow can't be sent.
+
+YOUR DATA
+About and privacy on the home screen has the privacy policy, terms, help and "Delete my data", which removes every letter you have sent, with its photos, and your name.
+
+OUTSIDE SERVICES
+Convex stores the letters and photos. Apple's and Expo's push services tell you when a letter lands. No AI, no ads, no tracking.
+
+PERMISSIONS
+Photos and camera: only when you add a picture or video. Notifications: when a letter lands.
+
+TESTED ON
+DEVICE_AND_IOS
