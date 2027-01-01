@@ -329,7 +329,7 @@ function sealTex(){return canv(512,512,(x,w,h)=>{x.fillStyle='#808080';x.fillRec
  const g=x.createRadialGradient(0,0,150,0,0,256);g.addColorStop(0,'#808080');g.addColorStop(.75,'#9a9a9a');g.addColorStop(1,'#5a5a5a');x.fillStyle=g;x.fillRect(-256,-256,512,512);
  x.strokeStyle='#3c3c3c';x.lineWidth=14;x.beginPath();x.arc(0,0,176,0,PI*2);x.stroke();x.strokeStyle='#b8b8b8';x.lineWidth=5;x.beginPath();x.arc(0,0,190,0,PI*2);x.stroke();
  for(let i=0;i<24;i++){x.save();x.rotate(i/24*PI*2);x.fillStyle='#4a4a4a';x.beginPath();x.arc(0,-150,6,0,PI*2);x.fill();x.restore()}
- x.scale(-1,1);x.save();x.translate(4,10);drawMark(x,'#3a3a3a');x.restore();x.translate(-4,0);drawMark(x,'#c4c4c4')},{srgb:false})}
+ x.scale(-1,-1);x.save();x.translate(4,10);drawMark(x,'#3a3a3a');x.restore();x.translate(-4,0);drawMark(x,'#c4c4c4')},{srgb:false})}
 
 /* ---------- envelope ---------- */
 function addrTex(){return canv(1024,762,(x,w,h)=>{x.fillStyle=LOOK.env;x.fillRect(0,0,w,h);fibres(x,w,h,700,shade(LOOK.env,.75),30);x.save();x.beginPath();x.rect(0,0,w,h);x.rect(34,34,w-68,h-68);x.clip('evenodd');for(let i=-h;i<w+h;i+=56){x.fillStyle=(i/56)%2?LOOK.seal:'#FBEFE6';x.beginPath();x.moveTo(i,0);x.lineTo(i+28,0);x.lineTo(i+28-h,h);x.lineTo(i-h,h);x.fill()}x.restore();x.translate(0,h);x.scale(1,-1);
@@ -954,7 +954,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!manual)fr
  S1.environment=envMap;S2.environment=makeEnv();
  const st=sealTex();
  wax=new T.MeshStandardMaterial({color:new T.Color(LOOK.wax),roughness:.4});
- waxTop=new T.MeshStandardMaterial({color:new T.Color(LOOK.wax),roughness:.36,bumpMap:st,bumpScale:.05,map:canv(512,512,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.translate(w/2,h/2);x.strokeStyle='#b5b5b5';x.lineWidth=14;x.beginPath();x.arc(0,0,176,0,PI*2);x.stroke();x.scale(-1,1);x.save();x.translate(6,12);drawMark(x,'#8a8a8a');x.restore();x.translate(-2,0);drawMark(x,'#e6e6e6')},{srgb:false}),});
+ waxTop=new T.MeshStandardMaterial({color:new T.Color(LOOK.wax),roughness:.36,bumpMap:st,bumpScale:.05,map:canv(512,512,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.translate(w/2,h/2);x.strokeStyle='#b5b5b5';x.lineWidth=14;x.beginPath();x.arc(0,0,176,0,PI*2);x.stroke();x.scale(-1,-1);x.save();x.translate(6,12);drawMark(x,'#8a8a8a');x.restore();x.translate(-2,0);drawMark(x,'#e6e6e6')},{srgb:false}),});
  waxTop.map.encoding=T.LinearEncoding;waxTop.map.center.set(.5,.5);waxTop.map.rotation=PI/2;
  buildTable();env=buildEnvelope();S1.add(env.outer);stamp=buildStamp();bird=buildBird();bird.visible=false;S1.add(bird);buildSky();
  for(const sc of[S1,S2])sc.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m.metalness<.5)m.envMapIntensity=sc===S1?.7:.35});card.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{m.envMapIntensity=.3})})});
@@ -986,7 +986,7 @@ async function applyCard(c){
  envTexs().forEach((t,i)=>{const m=env.mats[i];m.map.dispose();m.map=t;m.needsUpdate=true});
  [wax,waxTop].forEach(m=>m.color.set(LOOK.wax));env.blob.material.color.set(shade(LOOK.seal,.9));
  const st=sealTex();waxTop.bumpMap.dispose();waxTop.bumpMap=st;waxTop.needsUpdate=true;
- const om=waxTop.map;const nm=canv(512,512,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.translate(w/2,h/2);x.strokeStyle='#b5b5b5';x.lineWidth=14;x.beginPath();x.arc(0,0,176,0,PI*2);x.stroke();x.scale(-1,1);x.save();x.translate(6,12);drawMark(x,'#8a8a8a');x.restore();x.translate(-2,0);drawMark(x,'#e6e6e6')},{srgb:false});
+ const om=waxTop.map;const nm=canv(512,512,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.translate(w/2,h/2);x.strokeStyle='#b5b5b5';x.lineWidth=14;x.beginPath();x.arc(0,0,176,0,PI*2);x.stroke();x.scale(-1,-1);x.save();x.translate(6,12);drawMark(x,'#8a8a8a');x.restore();x.translate(-2,0);drawMark(x,'#e6e6e6')},{srgb:false});
  nm.encoding=T.LinearEncoding;nm.center.set(.5,.5);nm.rotation=PI/2;waxTop.map=nm;om.dispose();
  env.backU.material.map.dispose();env.backU.material.map=addrTex();env.backU.material.needsUpdate=true}
 }
