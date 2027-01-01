@@ -5,7 +5,7 @@ Nothing here is submitted.
 
 ## Before it is sent
 
-1. **Letters for the reviewer.** `node scripts/store/review-cards.mjs make <convex url>` sends four real letters that have already landed and prints their links. Put them where the notes say `TEST_LINKS`. A link works on one phone only, so make new ones if Apple looks again. Delete them afterwards with `delete` in place of `make`.
+1. **Letters for the reviewer.** Four real letters were sent on 1 January 2027, and their links are in the notes. Don't open them on a phone or in a browser, because each link belongs to the first one that opens it. If they get used up, `node scripts/store/review-cards.mjs make <convex url>` sends new ones. `delete` in place of `make` removes them after the review. It needs the sender's key, which is in the project Library, `app-store/postling/review-letters-delete-key.txt`; save it as `.env.review-cards.local` first.
 2. **The phone it was tried on** goes where the notes say `DEVICE_AND_IOS`.
 3. **The sample photos.** `assets/sample/` (boots, jam, front) came with the first prototype, without a source. They show in screenshots 1 and 5 to 8. Daniel has to say where they come from, or they are replaced with pictures we know the rights to.
 
