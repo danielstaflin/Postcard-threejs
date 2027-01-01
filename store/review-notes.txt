@@ -3,10 +3,7 @@ A way to send a photo card as a slow, sealed letter to someone you know. You wri
 
 TO TRY RECEIVING
 Open one of these test letter links on the iPhone. They have already landed. Each link belongs to the first phone that opens it, so please take the next one on another device:
-https://limitless-canary-778.eu-west-1.convex.site/c/rpxfhs6q
-https://limitless-canary-778.eu-west-1.convex.site/c/q8bjs4tx
-https://limitless-canary-778.eu-west-1.convex.site/c/563tm285
-https://limitless-canary-778.eu-west-1.convex.site/c/attpcyt9
+TEST_LINKS
 Pull the flap, crack the seal, pull the card out and turn it over.
 
 TO TRY SENDING

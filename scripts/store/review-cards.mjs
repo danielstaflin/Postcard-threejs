@@ -5,7 +5,8 @@
 //   node scripts/store/review-cards.mjs delete <convex url>     when the review is over
 //
 // It writes to the backend you name. The sender's key stays in .env.review-cards.local, which git ignores:
-// without it the letters can't be deleted again. Put the links in store/review-notes.txt.
+// without it the letters can't be deleted again. Keep the links out of this repository too:
+// it is public, and whoever opens a link first uses it up. They go in App Store Connect only.
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { ConvexHttpClient } from 'convex/browser';
