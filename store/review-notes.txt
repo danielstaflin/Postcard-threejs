@@ -21,5 +21,11 @@ Convex stores the letters and photos. Apple's and Expo's push services tell you 
 PERMISSIONS
 Photos and camera: only when you add a picture or video. Notifications: when a letter lands.
 
+VIDEO
+VIDEO_LINK shows, on a real iPhone, a card being written and sealed, the dove leaving, the letter opening on a second iPhone, and Report, Block and "Delete my data".
+
+COUNTRIES
+The app works the same in every country.
+
 TESTED ON
 DEVICE_AND_IOS
