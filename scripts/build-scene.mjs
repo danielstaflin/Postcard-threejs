@@ -3,9 +3,10 @@
 // and the fonts are all inlined. Run `npm run scene:build` after editing the
 // scene; the result is src/scene/sceneHtml.generated.js.
 import { Buffer } from 'node:buffer';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const scene = join(root, 'public/scene');
@@ -18,20 +19,24 @@ const swap = (from, to) => {
   html = html.split(from).join(to);
 };
 
-// Fonts: replace the Google Fonts links with inlined @font-face rules.
-const font = (pkg, file) => readFileSync(join(root, 'node_modules/@expo-google-fonts', pkg, file));
-const faces = [
-  ['Young Serif', 400, font('young-serif', '400Regular/YoungSerif_400Regular.ttf')],
-  ['Figtree', 400, font('figtree', '400Regular/Figtree_400Regular.ttf')],
-  ['Figtree', 500, font('figtree', '500Medium/Figtree_500Medium.ttf')],
-  ['Figtree', 600, font('figtree', '600SemiBold/Figtree_600SemiBold.ttf')],
-  ['Figtree', 700, font('figtree', '700Bold/Figtree_700Bold.ttf')],
-]
-  .map(([family, weight, buf]) => `@font-face{font-family:'${family}';font-weight:${weight};font-display:block;src:url(${dataUri(buf, 'font/ttf')}) format('truetype')}`)
-  .join('\n');
-html = html.replace(/<link rel="preconnect"[^>]*>\n?/g, '');
-html = html.replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>/, `<style>${faces}</style>`);
-if (html.includes('fonts.googleapis.com')) throw new Error('build-scene: Google Fonts link left in');
+// Fonts: the page asks for them by address; the app's copy carries them. The same files as the browser letter.
+mkdirSync(join(scene, 'fonts'), { recursive: true });
+html = html.replace(/url\(fonts\/([\w.]+)\)/g, (_, file) => {
+  copyFileSync(join(root, 'web/letter/fonts', file), join(scene, 'fonts', file));
+  return `url(${dataUri(read(`fonts/${file}`), 'font/woff2')})`;
+});
+if (html.includes('url(fonts/')) throw new Error('build-scene: a font link was left in');
+
+// The code that draws a handmade card, shared with the browser letter.
+await build({
+  entryPoints: [join(root, 'src/hand/scene.ts')],
+  outfile: join(scene, 'hand.js'),
+  bundle: true,
+  minify: true,
+  target: ['safari15', 'chrome100'],
+  alias: { '@': join(root, 'src') },
+});
+swap('<script src="hand.js"></script>', `<script>${read('hand.js').toString('utf8').replace(/<\/script/gi, '<\\/script')}</script>`);
 
 // Three.js inline.
 const three = read('three.min.js').toString('utf8').replace(/<\/script/gi, '<\\/script');

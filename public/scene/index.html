@@ -5,27 +5,35 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Send and open a letter</title>
 <meta name="claude:search" content="A playable 3D prototype of sending and opening a Postling letter. You slide a photo card into a rust envelope, press a wax seal, and a dove carries it away over patchwork fields with a live arrival countdown. On the other side the bird lands, you pull the flap to crack the seal, draw the card out, turn it over and open the photos full screen.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'YoungSerif_400Regular';font-weight:400;font-display:block;src:url(fonts/YoungSerif_400Regular.woff2) format('woff2')}
+@font-face{font-family:'Instrument Sans';font-weight:400;font-display:block;src:url(fonts/InstrumentSans_400Regular.woff2) format('woff2')}
+@font-face{font-family:'Instrument Sans';font-weight:600;font-display:block;src:url(fonts/InstrumentSans_600SemiBold.woff2) format('woff2')}
+@font-face{font-family:'InstrumentSans_600SemiBold';font-weight:400;font-display:block;src:url(fonts/InstrumentSans_600SemiBold.woff2) format('woff2')}
+@font-face{font-family:'Figtree_600SemiBold';font-weight:400;font-display:block;src:url(fonts/Figtree_600SemiBold.woff2) format('woff2')}
+@font-face{font-family:'Caveat_600SemiBold';font-weight:400;font-display:block;src:url(fonts/Caveat_600SemiBold.woff2) format('woff2')}
+@font-face{font-family:'CourierPrime_400Regular';font-weight:400;font-display:block;src:url(fonts/CourierPrime_400Regular.woff2) format('woff2')}
+@font-face{font-family:'Archivo_800ExtraBold';font-weight:400;font-display:block;src:url(fonts/Archivo_800ExtraBold.woff2) format('woff2')}
+</style>
 <style>
 :root{--bg:#F3EEE6;--ink:#2A2623;--rust:#B5532F;--ochre:#E0A526;--card:#fff;color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#E9E1D4;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#E9E1D4;color:var(--ink);font:16px/1.5 Instrument Sans,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px 10px;z-index:5;pointer-events:none}
 #top>*{pointer-events:auto}
-.brand{font:22px/1 'Young Serif',serif;color:var(--ink)}
+.brand{font:22px/1 YoungSerif_400Regular,serif;color:var(--ink)}
 .seg{display:flex;background:rgba(243,238,230,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;padding:4px;box-shadow:inset 0 0 0 1.5px #E2D9CC}
 .seg button{min-height:40px;padding:0 16px;border-radius:10px;font-weight:600;font-size:15px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
 .ic{width:44px;height:44px;border-radius:14px;background:rgba(243,238,230,.86);box-shadow:inset 0 0 0 1.5px #E2D9CC;display:grid;place-items:center}
 .ic svg{width:20px;height:20px}
+.fast{min-height:44px;padding:0 16px;border-radius:14px;font-weight:600;font-size:calc(15px*var(--fs,1));background:rgba(243,238,230,.86);box-shadow:inset 0 0 0 1.5px #E2D9CC}
 #bottom{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 16px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
 #tip{max-width:340px;text-align:center;background:rgba(251,247,240,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:16px;padding:12px 18px;box-shadow:0 2px 0 rgba(42,38,35,.10),inset 0 0 0 1.5px #E2D9CC;transition:opacity .4s,transform .4s}
-#tip b{display:block;font:calc(19px*var(--fs,1))/1.25 'Young Serif',serif;font-weight:400}
+#tip b{display:block;font:calc(19px*var(--fs,1))/1.25 YoungSerif_400Regular,serif;font-weight:400}
 #tip span{display:block;font-size:calc(14px*var(--fs,1));color:#6B6159;margin-top:2px}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #tip.off{opacity:0;transform:translateY(10px)}
@@ -33,6 +41,7 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 .btn{pointer-events:auto;min-height:52px;padding:0 26px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:600;font-size:calc(17px*var(--fs,1));max-width:100%;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),0 4px 14px rgba(40,30,20,.22);transition:opacity .3s,transform .15s}
 .btn:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.28)}
 .btn.rust{background:var(--rust);color:#FBEFE6}
+.btn:disabled{opacity:.45}
 .btn.ghost{background:rgba(251,247,240,.92);color:var(--ink);box-shadow:inset 0 0 0 1.5px #E2D9CC}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .hide{display:none!important}
@@ -53,7 +62,7 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 #hud{position:fixed;left:16px;right:16px;bottom:max(18px,env(safe-area-inset-bottom));margin:auto;max-width:380px;z-index:6;background:rgba(251,247,240,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:18px;padding:16px 18px 18px;box-shadow:0 10px 30px rgba(40,30,20,.25),inset 0 0 0 1.5px #E2D9CC;transition:opacity .6s,transform .6s}
 #hud.off{opacity:0;transform:translateY(24px);pointer-events:none}#hud.off .btn{pointer-events:none}
 #hud small{display:block;font-size:13px;font-weight:600;color:var(--rust)}
-#hud h2{margin:2px 0 0;font:22px/1.2 'Young Serif',serif;font-weight:400}
+#hud h2{margin:2px 0 0;font:22px/1.2 YoungSerif_400Regular,serif;font-weight:400}
 #hud p{margin:2px 0 12px;color:#6B6159;font-size:15px}
 .track{position:relative;height:28px;margin:4px 6px 14px}
 .track::before{content:"";position:absolute;left:0;right:0;top:13px;border-top:2px dashed #CDBFAE}
@@ -65,7 +74,7 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 .tl b{color:var(--ink);font-weight:600}
 #hud .btn{width:100%}
 #fade{position:fixed;inset:0;background:#F6EBDA;z-index:7;pointer-events:none;opacity:1}
-#load{position:fixed;inset:0;display:grid;place-items:center;z-index:8;font:20px 'Young Serif',serif;color:var(--ink);transition:opacity .6s}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:8;font:20px YoungSerif_400Regular,serif;color:var(--ink);transition:opacity .6s}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(42,28,18,.28));transition:background .8s}
 #vig.dim{background:radial-gradient(120% 90% at 50% 45%,rgba(30,20,12,.12) 30%,rgba(30,20,12,.62))}
 #story{position:fixed;inset:0;z-index:9;background:#FBF7EF;overflow-y:auto;-webkit-overflow-scrolling:touch;opacity:0;pointer-events:none;transform:scale(.97);transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1)}
@@ -73,18 +82,18 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 .sh{background:#FBF7EF!important}
 .sw{max-width:520px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 40px}
 .sh{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;padding:8px 0;background:var(--bg);z-index:1}
-.sh b{font:20px 'Young Serif',serif;font-weight:400}
+.sh b{font:20px YoungSerif_400Regular,serif;font-weight:400}
 .sh small{display:block;color:#6B6159;font-size:13px}
-.st{font:24px/1.35 'Young Serif',serif;margin:18px 0 22px}
+.st{font:24px/1.35 YoungSerif_400Regular,serif;margin:18px 0 22px}
 .ph{margin:0 0 22px}
 .ph button{display:block;width:100%;padding:0;border-radius:16px;overflow:hidden;box-shadow:0 2px 0 rgba(42,38,35,.10)}
 .ph img{display:block;width:100%;height:auto}
 .ph figcaption{margin-top:8px;font-size:15px;color:#4E453E}
-.sig{font:20px 'Young Serif',serif;margin:8px 0 28px}
+.sig{font:20px YoungSerif_400Regular,serif;margin:8px 0 28px}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:22px}.pair .ph{margin:0}
 .ph.sq img{aspect-ratio:4/5;object-fit:cover;height:100%}
 .ph figcaption{font-size:14px}
-.allh{font:20px 'Young Serif',serif;font-weight:400;margin:10px 0 12px}
+.allh{font:20px YoungSerif_400Regular,serif;font-weight:400;margin:10px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-radius:14px;overflow:hidden;margin-bottom:16px}
 .grid button{padding:0;aspect-ratio:1}.grid img{width:100%;height:100%;object-fit:cover;display:block}
 .btn.wide{width:100%;margin-bottom:10px}
@@ -114,6 +123,7 @@ body.embed .seg,body.embed #again{display:none!important}body.embed #top{justify
     <button id="mOpen" aria-pressed="false">Receive</button>
   </div>
   <div class="row">
+    <button class="fast" id="fast" hidden>Skip</button>
     <button class="ic" id="snd" aria-label="Sound on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sw" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
     <button class="ic" id="again" aria-label="Start again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg></button>
   </div>
@@ -145,6 +155,7 @@ body.embed .seg,body.embed #again{display:none!important}body.embed #top{justify
 <div id="toast"></div>
 <div id="fade"></div>
 <script src="three.min.js"></script>
+<script src="hand.js"></script>
 <script>
 {
 const T=THREE,PI=Math.PI,$=id=>document.getElementById(id);
@@ -163,7 +174,7 @@ const NATIVE=!!window.ReactNativeWebView;
 const toHost=m=>{try{NATIVE?window.ReactNativeWebView.postMessage(JSON.stringify(m)):parent.postMessage(m,'*')}catch(e){}};
 const STORY={from:'Daniel',to:'Anna',line:'look what I found',count:11,when:'tomorrow at 8:00',at:null,fx:.72,
  msg:"Cleared out Mum's house this weekend. Every room had something of you in it.",
- photos:[{f:'jam',c:"Grandma's jam. Still on the sill!"},{f:'boots',c:'Your red boots, right where you left them.'},{f:'drawing',c:'You drew this at 7.'},{f:'jar',c:'She labelled every single jar.'}],
+ photos:[{f:'jam',c:"Grandma's jam. The last jar!"},{f:'boots',c:'You two, out for every puddle.'},{f:'drawing',c:'All of us, by you.'},{f:'jar',c:'Her cookbook was under it.'}],
  sign:'Miss you. Home for Christmas? D'};
 
 /* ---------- renderer ---------- */
@@ -235,6 +246,9 @@ const rim=new T.DirectionalLight(0xFFD6A0,.35);rim.position.set(4,3,-4);S1.add(r
 const glint=new T.PointLight(0xFFF1D0,0,2.5,2);S1.add(glint);
 
 let W=1.72,H=1.28,CW=1.5,CH=1.12,FH=.8;
+/* a handmade card (src/hand): its paper is drawn by the same code as in the browser letter. Cards from before have none. */
+let HAND=null;
+const handCard=(draw)=>canv(1000,1140,(x,w,h)=>{x.save();x.scale(10,10);draw(x);x.restore();grain(x,w,h,7,2)});
 const ENV_Y=.006;
 const Z={hinge:.0005,card:.0045,cardT:.006,pocket:.0105,bot:.0135,off:.0145,seal:.028};
 let dust,tableTex,wax,waxTop,env,bird,stamp,card,crumbs=[];
@@ -244,8 +258,8 @@ function shade(hex,f){const c=new T.Color(hex);c.r*=f;c.g*=f;c.b*=f;return'#'+c.
 const MARKS={star:'M12 2l2.6 6.9L22 9.6l-5.7 4.8 1.9 7.4L12 17.8 5.8 21.8l1.9-7.4L2 9.6l7.4-.7z',leaf:'M4 20C4 10 10 4 20 4c0 10-6 16-16 16z'};
 function drawMark(x,fill){// draws the seal mark centred on the origin, about 300px across
  const m=LOOK.mark;x.fillStyle=fill;x.strokeStyle=fill;x.lineCap='round';
- if(m==='initial'){x.font="230px 'Young Serif'";x.textAlign='center';x.textBaseline='middle';x.fillText((STORY.from||'D')[0].toUpperCase(),0,12);return}
- if(m==='time'){const tt=STORY.sealTime||'8:00';x.font=(tt.length>4?84:128)+"px 'Young Serif'";x.textAlign='center';x.textBaseline='middle';x.fillText(tt,0,10);return}
+ if(m==='initial'){x.font="230px YoungSerif_400Regular";x.textAlign='center';x.textBaseline='middle';x.fillText((STORY.from||'D')[0].toUpperCase(),0,12);return}
+ if(m==='time'){const tt=STORY.sealTime||'8:00';x.font=(tt.length>4?84:128)+"px YoungSerif_400Regular";x.textAlign='center';x.textBaseline='middle';x.fillText(tt,0,10);return}
  x.save();x.scale(11,11);x.translate(-12,-12);
  if(m==='sun'){x.beginPath();x.arc(12,12,4.5,0,PI*2);x.fill();x.lineWidth=2.2;x.beginPath();for(let i=0;i<8;i++){const a=i*PI/4;x.moveTo(12+Math.cos(a)*7,12+Math.sin(a)*7);x.lineTo(12+Math.cos(a)*10,12+Math.sin(a)*10)}x.stroke()}
  else if(m==='wave'){x.lineWidth=2.6;x.beginPath();x.moveTo(2,9);x.quadraticCurveTo(7,4,12,9);x.quadraticCurveTo(17,14,22,9);x.moveTo(2,16);x.quadraticCurveTo(7,11,12,16);x.quadraticCurveTo(17,21,22,16);x.stroke()}
@@ -296,33 +310,35 @@ function linerTex(){return canv(512,512,(x,w,h)=>{x.fillStyle='#E7B547';x.fillRe
  for(let j=0;j<8;j++)for(let i=0;i<8;i++){const X=i*64+(j%2)*32+32,Y=j*64+32;x.save();x.translate(X,Y);x.rotate(PI/4);x.beginPath();x.ellipse(0,0,13,6,0,0,PI*2);x.fill();x.restore();x.beginPath();x.arc(X+32,Y,3,0,PI*2);x.fill()}
  grain(x,w,h,14,4)},{rep:2.2})}
 
-function cardFront(){return canv(1500,1120,(x,w,h)=>{x.fillStyle='#FBF8F2';x.fillRect(0,0,w,h);const m=46;
+function cardFront(){if(HAND)return canv(1000,1140,(x,w,h)=>{x.fillStyle='#FFFDF8';x.fillRect(0,0,w,h);if(IMG.front)cover(x,IMG.front,27,27,w-54,h-54);grain(x,w,h,7,2)});
+ return canv(1500,1120,(x,w,h)=>{x.fillStyle='#FBF8F2';x.fillRect(0,0,w,h);const m=46;
  if(IMG.front)cover(x,IMG.front,m,m,w-2*m,h-2*m,STORY.fx,.5);
  const g=x.createLinearGradient(0,h*.6,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(20,10,5,.55)');x.fillStyle=g;x.fillRect(m,m,w-2*m,h-2*m);
  // who it's from and who it's for, like the address line on a postcard
- const bx=m+56,by=h-m-64;x.fillStyle='rgba(251,241,226,.78)';x.font="600 30px Figtree";x.textBaseline='alphabetic';
+ const bx=m+56,by=h-m-64;x.fillStyle='rgba(251,241,226,.78)';x.font="600 30px Instrument Sans";x.textBaseline='alphabetic';
  const tw=t=>x.measureText(t).width;let cx=bx,k=1;
- const lab=t=>{x.font=(600)+' '+Math.round(30*k)+"px Figtree";x.fillStyle='rgba(251,241,226,.78)';x.fillText(t,cx,by);cx+=tw(t)+18*k};
- const nam=t=>{x.font=Math.round(76*k)+"px 'Young Serif'";x.fillStyle='#FBF1E2';x.fillText(t,cx,by);cx+=tw(t)+40*k};
+ const lab=t=>{x.font=(600)+' '+Math.round(30*k)+"px Instrument Sans";x.fillStyle='rgba(251,241,226,.78)';x.fillText(t,cx,by);cx+=tw(t)+18*k};
+ const nam=t=>{x.font=Math.round(76*k)+"px YoungSerif_400Regular";x.fillStyle='#FBF1E2';x.fillText(t,cx,by);cx+=tw(t)+40*k};
  // measure first, then shrink so long names never run off the card
  x.save();x.globalAlpha=0;if(STORY.from){lab('FROM');nam(STORY.from)}if(STORY.to){lab('TO');nam(STORY.to)}x.restore();
  k=Math.min(1,(w-2*m-112)/Math.max(1,cx-bx));cx=bx;
  if(STORY.from){lab('FROM');nam(STORY.from)}if(STORY.to){lab('TO');nam(STORY.to)}
  grain(x,w,h,8,2)})}
 
-function cardBack(){return canv(1500,1120,(x,w,h)=>{x.fillStyle='#FBF7EF';x.fillRect(0,0,w,h);fibres(x,w,h,900,'#d9cbb5',8);
+function cardBack(){if(HAND)return handCard(x=>HandPaint.paintBack(x,HAND.hand,HAND.look,STORY.from,HAND.pics,10));
+ return canv(1500,1120,(x,w,h)=>{x.fillStyle='#FBF7EF';x.fillRect(0,0,w,h);fibres(x,w,h,900,'#d9cbb5',8);
  // the back of the card is the start of the story: it continues as the scroll
- const m=90;x.fillStyle='#8A7D70';x.font="600 34px Figtree";x.fillText('From '+STORY.from+' · '+STORY.count+' photos',m,m+20);
+ const m=90;x.fillStyle='#8A7D70';x.font="600 34px Instrument Sans";x.fillText('From '+STORY.from+' · '+STORY.count+' photos',m,m+20);
  // small stamp and postmark, top right
  const sx=w-250,sy=60,sw=160,sh=190;x.save();x.shadowColor='rgba(0,0,0,.15)';x.shadowBlur=8;x.fillStyle='#fff';x.fillRect(sx,sy,sw,sh);x.restore();
  x.fillStyle='#FBF7EF';for(let i=0;i<=sw;i+=20){x.beginPath();x.arc(sx+i,sy,6,0,PI*2);x.arc(sx+i,sy+sh,6,0,PI*2);x.fill()}for(let i=0;i<=sh;i+=19){x.beginPath();x.arc(sx,sy+i,6,0,PI*2);x.arc(sx+sw,sy+i,6,0,PI*2);x.fill()}
- if(IMG.jam)cover(x,IMG.jam,sx+16,sy+16,sw-32,sh-58,.4,.5);x.fillStyle='#B5532F';x.font="600 22px Figtree";x.fillText('Postling',sx+16,sy+sh-18);
- x.save();x.translate(sx-30,sy+150);x.rotate(-.18);x.strokeStyle='rgba(42,38,35,.45)';x.lineWidth=4;x.beginPath();x.arc(0,0,64,0,PI*2);x.stroke();x.fillStyle='rgba(42,38,35,.5)';x.font="600 20px Figtree";x.textAlign='center';x.fillText(STORY.pmDay||'15 DEC',0,-2);x.fillText(STORY.pmYear||'2026',0,22);x.restore();
- x.fillStyle='#2A2623';x.font="68px 'Young Serif'";const y=wrapText(x,STORY.msg,m,m+130,w-m-340,88);
+ if(IMG.jam)cover(x,IMG.jam,sx+16,sy+16,sw-32,sh-58,.4,.5);x.fillStyle='#B5532F';x.font="600 22px Instrument Sans";x.fillText('Postling',sx+16,sy+sh-18);
+ x.save();x.translate(sx-30,sy+150);x.rotate(-.18);x.strokeStyle='rgba(42,38,35,.45)';x.lineWidth=4;x.beginPath();x.arc(0,0,64,0,PI*2);x.stroke();x.fillStyle='rgba(42,38,35,.5)';x.font="600 20px Instrument Sans";x.textAlign='center';x.fillText(STORY.pmDay||'15 DEC',0,-2);x.fillText(STORY.pmYear||'2026',0,22);x.restore();
+ x.fillStyle='#2A2623';x.font="68px YoungSerif_400Regular";const y=wrapText(x,STORY.msg,m,m+130,w-m-340,88);
  // first photo of the story, running off the bottom edge
  const bk=IMG.back===undefined?IMG.jam:IMG.back;const py=y+70;if(bk){x.save();rr(x,m,py,w-2*m,h-py+40,28);x.clip();cover(x,bk,m,py,w-2*m,h-py+40,.5,.35);x.restore()}
  const g=x.createLinearGradient(0,h-210,0,h);g.addColorStop(0,'rgba(251,247,239,0)');g.addColorStop(1,'rgba(251,247,239,.95)');x.fillStyle=g;x.fillRect(0,h-210,w,210);
- x.fillStyle='#2A2623';rr(x,w/2-170,h-118,340,74,37);x.fill();x.fillStyle='#FBF7EF';x.font="600 32px Figtree";x.textAlign='center';x.fillText('Swipe up to read',w/2,h-70);x.textAlign='left';
+ x.fillStyle='#2A2623';rr(x,w/2-170,h-118,340,74,37);x.fill();x.fillStyle='#FBF7EF';x.font="600 32px Instrument Sans";x.textAlign='center';x.fillText('Swipe up to read',w/2,h-70);x.textAlign='left';
  grain(x,w,h,8,9)})}
 
 function sealTex(){return canv(512,512,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);x.translate(w/2,h/2);
@@ -332,8 +348,10 @@ function sealTex(){return canv(512,512,(x,w,h)=>{x.fillStyle='#808080';x.fillRec
  x.scale(-1,-1);x.save();x.translate(4,10);drawMark(x,'#3a3a3a');x.restore();x.translate(-4,0);drawMark(x,'#c4c4c4')},{srgb:false})}
 
 /* ---------- envelope ---------- */
-function addrTex(){return canv(1024,762,(x,w,h)=>{x.fillStyle=LOOK.env;x.fillRect(0,0,w,h);fibres(x,w,h,700,shade(LOOK.env,.75),30);x.save();x.beginPath();x.rect(0,0,w,h);x.rect(34,34,w-68,h-68);x.clip('evenodd');for(let i=-h;i<w+h;i+=56){x.fillStyle=(i/56)%2?LOOK.seal:'#FBEFE6';x.beginPath();x.moveTo(i,0);x.lineTo(i+28,0);x.lineTo(i+28-h,h);x.lineTo(i-h,h);x.fill()}x.restore();x.translate(0,h);x.scale(1,-1);
-  x.fillStyle=LOOK.ink;x.font="66px 'Young Serif'";x.fillText(STORY.to,120,430);x.globalAlpha=.55;x.fillRect(120,460,520,4);x.fillRect(120,540,420,4);x.globalAlpha=1;
+function addrTex(){if(HAND)return canv(1024,762,(x,w,h)=>{x.fillStyle=LOOK.env;x.fillRect(0,0,w,h);fibres(x,w,h,700,shade(LOOK.env,.75),30);drawPat(x,w,h,LOOK.pattern,LOOK.ink);
+  x.translate(0,h);x.scale(1,-1);x.translate(0,(h-675)/2);x.scale(10.24,10.24);HandPaint.paintAddress(x,HAND.hand,HAND.look,{to:STORY.to,pen:HAND.pen,postmark:HAND.postmark,fallbackStamp:HAND.front},HAND.pics);x.setTransform(1,0,0,1,0,0);grain(x,w,h,10,3)});
+ return canv(1024,762,(x,w,h)=>{x.fillStyle=LOOK.env;x.fillRect(0,0,w,h);fibres(x,w,h,700,shade(LOOK.env,.75),30);x.save();x.beginPath();x.rect(0,0,w,h);x.rect(34,34,w-68,h-68);x.clip('evenodd');for(let i=-h;i<w+h;i+=56){x.fillStyle=(i/56)%2?LOOK.seal:'#FBEFE6';x.beginPath();x.moveTo(i,0);x.lineTo(i+28,0);x.lineTo(i+28-h,h);x.lineTo(i-h,h);x.fill()}x.restore();x.translate(0,h);x.scale(1,-1);
+  x.fillStyle=LOOK.ink;x.font="66px YoungSerif_400Regular";x.fillText(STORY.to,120,430);x.globalAlpha=.55;x.fillRect(120,460,520,4);x.fillRect(120,540,420,4);x.globalAlpha=1;
   
   x.fillStyle='#FBF7EF';x.fillRect(w-230,70,150,180);if(IMG.boots)cover(x,IMG.boots,w-216,84,122,152);grain(x,w,h,14,3)})}
 
@@ -349,6 +367,13 @@ function drawPat(x,w,h,pat,col){if(!pat||pat==='plain')return;x.save();x.fillSty
  x.restore()}
 function envPaper(base,dark,seed){return canv(512,512,(x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);fibres(x,w,h,500,dark,seed);drawPat(x,w,h,LOOK.pattern,LOOK.ink);grain(x,w,h,16,seed)},{rep:1})}
 function envTexs(){const e=LOOK.env;return[envPaper(shade(e,.86),shade(e,.68),21),envPaper(shade(e,.93),shade(e,.68),22),envPaper(shade(e,.8),shade(e,.6),23)]}
+/* ---------- a P.S. on the back of the envelope ---------- */
+const psC=document.createElement('canvas');psC.width=1024;psC.height=762;const psT=new T.CanvasTexture(psC);psT.encoding=T.sRGBEncoding;psT.anisotropy=ANI;
+let psLines=[],psNow=null;
+function psDraw(){const x=psC.getContext('2d');x.clearRect(0,0,1024,762);if(HAND){x.save();x.scale(10.24,10.24);HandPaint.paintPs(x,psNow?[...psLines,psNow]:psLines,HAND.look);x.restore()}psT.needsUpdate=true}
+const psAt=w=>[+((w.x/W+.5)*100).toFixed(1),+((w.z/H+.5)*74.4).toFixed(1)];
+const psLine=p=>{if(p.length<2)return`M${p[0]}l.1 0`;let s='M'+p[0];for(let i=1;i<p.length-1;i++)s+=`Q${p[i]} ${((p[i][0]+p[i+1][0])/2).toFixed(1)} ${((p[i][1]+p[i+1][1])/2).toFixed(1)}`;return s+'L'+p[p.length-1]};
+const PS_MAX=19000;
 function buildEnvelope(){
  const [rustT,rustL,rustD]=envTexs();
  const pb=canv(512,512,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);fibres(x,w,h,1400,'#5a5a5a',44);fibres(x,w,h,900,'#a8a8a8',45);grain(x,w,h,30,46)},{rep:1,srgb:false});
@@ -364,9 +389,6 @@ function buildEnvelope(){
  const pocket=new T.Mesh(shapeGeo(p),mR);pocket.position.z=Z.pocket;inner.add(pocket);
  const b=new T.Shape();b.moveTo(-W/2+.005,-H/2+.005);b.lineTo(W/2-.005,-H/2+.005);b.quadraticCurveTo(.3,-.12,.0,-.04);b.quadraticCurveTo(-.3,-.12,-W/2+.005,-H/2+.005);
  const bot=new T.Mesh(shapeGeo(b),mRD);bot.position.z=Z.bot;inner.add(bot);
- // little printed mark on the bottom flap
- const mark=new T.Mesh(new T.PlaneGeometry(.34,.085),new T.MeshStandardMaterial({map:canv(512,128,(x,w,h)=>{x.fillStyle='rgba(251,239,230,.78)';x.font="600 46px Figtree";x.textAlign='center';x.textBaseline='middle';x.fillText('by dove · Postling',w/2,h/2)}),transparent:true,roughness:.8}));
- mark.position.set(0,-H/2+.14,Z.bot+.0008);mark.rotation.z=PI;inner.add(mark);
  // top flap, hinged at the back panel so the open flap lies flat on the table
  const flap=new T.Group();flap.position.set(0,H/2,Z.hinge);inner.add(flap);
  const off=new T.Group();flap.add(off);
@@ -399,13 +421,18 @@ function buildEnvelope(){
  blob.scale.set(.001,.001,.001);blob.position.set(0,H/2+sealY,Z.hinge+Z.off+.004);inner.add(blob);
  const grab=new T.Object3D();grab.name='grab';grab.position.set(0,-H/2+.01,.02);inner.add(grab);
  shad(outer);
+ // a P.S. is one drawing over the pocket and the flap, so it folds away with the flap
+ const pm=()=>std(0xffffff,.9,{map:psT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6});
+ const uvp=(g,y0)=>{const P=g.attributes.position,U=g.attributes.uv;for(let i=0;i<P.count;i++)U.setXY(i,.5-P.getX(i)/W,.5-(P.getY(i)+y0)/H);return g};
+ const psA=new T.Mesh(uvp(shapeGeo(p),0),pm());psA.position.z=Z.bot+.0008;inner.add(psA);
+ const psB=new T.Mesh(uvp(shapeGeo(f),H/2),pm());psB.position.z=.0012;off.add(psB);
  // the card
  card=new T.Group();
  const cm=[std(0xF6F1E8,.8),std(0xF6F1E8,.8),std(0xF6F1E8,.8),std(0xF6F1E8,.8),
   new T.MeshPhysicalMaterial({map:cardFront(),roughness:.55,clearcoat:.08,clearcoatRoughness:.5}),new T.MeshStandardMaterial({map:cardBack(),roughness:.85})];
  const cb=new T.Mesh(new T.BoxGeometry(CW,CH,Z.cardT),cm);cb.castShadow=true;cb.receiveShadow=false;card.add(cb);
  card.position.set(0,0,Z.card);card.rotation.z=PI;inner.add(card);
- return{ZIG,mats:[mR,mRL,mRD],mark,backU,outer,inner,flap,off,sA,sB,blob,pocket,sealY,grab,setFlap(a){flap.rotation.x=a;off.position.z=Z.off*clamp(1+a/PI,0,1);sA.visible=a>-PI*.6}}}
+ return{ZIG,mats:[mR,mRL,mRD],backU,outer,inner,flap,off,sA,sB,blob,pocket,sealY,grab,setFlap(a){flap.rotation.x=a;off.position.z=Z.off*clamp(1+a/PI,0,1);sA.visible=a>-PI*.6}}}
 
 /* ---------- stamp tool ---------- */
 function buildStamp(){const g=new T.Group();
@@ -672,7 +699,7 @@ async function cardIn(){phase='busy';acts([]);hint(null);tip();snd('slide');buzz
  await tween(.62,p=>env.setFlap(lerp(-PI,0,p)),E.bounce);
  snd('paper');buzz([8,40,6]);punch(.03,.012);
  camGoal(new T.Vector3(0,0,.05),1.18,.78);
- await wait(.25);phase='seal';tip('Press your seal','Hold your finger on the envelope');hint(env.sB,'hold');help('Press the seal',()=>{if(phase==='seal'){pressing=true;stamp.visible=true;hum(true,0);buzz(5)}})}
+ await wait(.25);phase='seal';tip('Press the wax and hold',STORY.rule||'Then nobody opens it until it lands');hint(env.sB,'hold');help('Press the seal',()=>{if(phase==='seal'){pressing=true;stamp.visible=true;hum(true,0);buzz(5)}})}
 
 function sealWorld(){const v=new T.Vector3();env.sB.getWorldPosition(v);return v}
 async function sealDone(){phase='busy';acts([]);pressing=false;ring(null);hint(null);hum(false);
@@ -688,11 +715,16 @@ async function sealDone(){phase='busy';acts([]);pressing=false;ring(null);hint(n
  glint.position.set(at.x-.6,at.y+.35,at.z+.2);snd('chime',.6);
  tween(.9,p=>{glint.intensity=Math.sin(p*PI)*3;glint.position.x=at.x-.6+p*1.2},E.io).then(()=>glint.intensity=0);
  sentAt=new Date();
- camGoal(new T.Vector3(0,0,.1),1.0,1.05);
- tip('Sealed',STORY.to+' gets it '+STORY.when);$('tip').classList.add('pop');setTimeout(()=>$('tip').classList.remove('pop'),500);
- acts([{t:'Send with a dove',cls:'rust',f:sendBird}])}
 
-async function sendBird(){phase='busy';acts([]);tip();
+ sealed(true)}
+/* sealed: a last P.S. on the outside, then the dove */
+function sealed(first){phase='sealed';camGoal(new T.Vector3(0,0,.1),1.0,1.05);const when=STORY.land||STORY.to+' gets it '+STORY.when;
+ tip(HAND?'Sealed. Anything else?':'Sealed',when);if(first){$('tip').classList.add('pop');setTimeout(()=>$('tip').classList.remove('pop'),500)}
+ acts([{t:HAND?'Call the dove':'Send with a dove',cls:'rust',f:sendBird},...(HAND?[{t:psLines.length?'Add to the P.S.':'Scribble a P.S. on the envelope',cls:'ghost',f:psOn}]:[])])}
+function psOn(){phase='ps';hint(null);camGoal(new T.Vector3(0,0,.03),1.5,.76,0,3.2);tip('P.S.','Write on the envelope with your finger');psActs()}
+function psActs(){acts([{t:'That’s it',cls:'rust',f:()=>{psNow=null;toHost({type:'postcard-scene',ev:'ps',lines:psLines});sealed()}},{t:'Undo',cls:'ghost',f:()=>{psLines.pop();psDraw();psActs()}}]);$('acts').lastChild.disabled=!psLines.length}
+
+async function sendBird(){phase='busy';acts([]);tip();fast(true);
  const b=bird,st=b.userData.st;b.visible=true;
  // fly in from far behind, land beyond the far edge of the envelope, facing you
  const land=new T.Vector3(0,.27,-H/2-.5);const from=new T.Vector3(3.5,4.5,-9);
@@ -719,8 +751,6 @@ async function sendBird(){phase='busy';acts([]);tip();
  await tween(1.5,p=>{b.position.set(p1.x+p*.6,p1.y+p*2.6,p1.z-p*4.5);b.rotation.y=lerp(0,PI,E.io(p));b.rotation.x=lerp(-.35,-.15,p)},E.in);
  await fade(1,.45);
  carry.on=false;b.visible=false;birdMode='';
- /* In the app the journey is shown by the app's own "On its way" view. */
- if(EMBED){toHost({type:'postcard-scene',ev:'sent'});return}
  startFlight('send')}
 
 /* ---------- flight ---------- */
@@ -728,7 +758,8 @@ let flightKind='send';
 function attachSkyEnvelope(){if(senv)S2.remove(senv);const cv0=card.visible;card.visible=false;senv=env.outer.clone(true);card.visible=cv0;senv.userData.grab=senv.getObjectByName('grab');S2.add(senv);carry2.on=true}
 async function startFlight(kind){flightKind=kind;scene=S2;phase='flight';flightT=0;acts([]);tip();hint(null);
  attachSkyEnvelope();
- if(kind==='send'){updateHud();await fade(0,.8);await wait(2.2);$('hud').classList.remove('off')}
+ if(kind==='send'&&EMBED){/* the app's own "On its way" screen comes next */await fade(0,.8);fast(false);await wait(1.4);tip(STORY.to+'’s '+(HAND?'card':'letter')+' is on its way',STORY.land||'It lands '+STORY.when);acts([{t:'Done',f:()=>{acts([]);tip();toHost({type:'postcard-scene',ev:'sent'})}}])}
+ else if(kind==='send'){updateHud();await fade(0,.8);await wait(2.2);$('hud').classList.remove('off')}
  else{await fade(0,.8)}}
 function stepFlight(dt){flightT+=dt;const b=sbird,st=b.userData.st;
  if(flightKind==='send'){const t=flightT,a=t*.11,R0=95;
@@ -763,10 +794,12 @@ setInterval(()=>{if(phase==='flight'&&flightKind==='send')updateHud()},10000);
    ========================================================= */
 async function startOpen(){mode='open';setSeg();$('hud').classList.add('off');tw=[];await fade(1,.35);
  resetTable();
+ if(STORY.shelf){/* it landed long ago and waited on the shelf: no flight */env.sA.scale.setScalar(1);env.sB.scale.setScalar(1);scene=S1;camGoal(new T.Vector3(0,0,.12),1.12,.82,0,2.4);stepRig(0,true);rig.zoom=1.15;await fade(0,.6);await wait(.3);return ready()}
+ fast(true);
  // envelope is sealed and away from the table, carried by the sky bird
  env.setFlap(0);env.sA.scale.setScalar(1);env.sB.scale.setScalar(1);card.position.set(0,0,Z.card);
  stepFlight.done=false;scene=S2;phase='flight';flightKind='open';flightT=0;attachSkyEnvelope();
- await fade(0,.6);tip('Something is coming','A letter from '+STORY.from);await wait(2.6);tip()}
+ await fade(0,.6);tip('Something is coming',(HAND?'A card from ':'A letter from ')+STORY.from);await wait(2.6);tip()}
 
 async function arriveTable(){await fade(1,.35);scene=S1;phase='busy';
  const b=bird,st=b.userData.st;b.visible=true;birdMode='table';
@@ -790,9 +823,11 @@ async function arriveTable(){await fade(1,.35);scene=S1;phase='busy';
  await tween(1.0,p=>{b.position.set(lerp(b0.x,perch.x,p),lerp(b0.y,perch.y,E.io(p))+Math.sin(p*PI)*.3,lerp(b0.z,perch.z,p));b.rotation.y=lerp(PI,PI*2-.45,p);b.rotation.x=lerp(-.45,0,p);st.legs=p;st.flare=clamp((p-.5)/.5,0,1)},E.io);st.flare=0;
  st.rate=0;await tween(.3,p=>{st.spread=1-p;st.amp=lerp(.9,0,p)});st.look=1;snd('coo',.8);
  camGoal(new T.Vector3(0,0,.12),1.12,.82,0,2.4);
- await wait(.6);phase='flap';tip('Lift the flap','Pull it toward you to break the seal');hint(env.sB,'drag',0,110);help('Break the seal',()=>{if(phase==='flap')crack()})}
+ await wait(.3);ready()}
+let holdP=0,holding=false;
+function ready(){fast(false);holdP=0;holding=false;phase='flap';tip('Hold until it breaks',STORY.from+' sealed this for you');hint(env.sB,'hold');help('Break the seal',()=>{if(phase==='flap')crack()})}
 
-async function crack(){phase='busy';acts([]);hint(null);tip();
+async function crack(){phase='busy';holding=false;ring(null);hum(false);acts([]);hint(null);tip();
  const at=sealWorld(),a0=env.flap.rotation.x;
  // the snap: a sharp crack, a jolt, chips of wax, a flash of light along the break
  snd('crack');snd('crack',.7);snd('thump',.45);buzz([30,18,45]);punch(.08,.05);
@@ -828,65 +863,55 @@ async function cardOut(){phase='busy';acts([]);hint(null);tip();snd('slide');buz
  cardHolder.attach(card);card.position.set(0,0,0);card.quaternion.identity();
  tween(.45,p=>card.scale.setScalar(lerp(.94,1,p)),E.back);
  phase='flip';flipA=0;snd('chime',.5);buzz(10);
- tip('Turn it over','Swipe sideways to read the back');hint(card,'drag',-120,0);
- acts([{t:'Turn it over',cls:'ghost',f:()=>flipTo(PI)}])}
+ turnHint()}
+const turnHint=()=>{tip();hint(card,'drag',-90,0);acts([{t:'Turn it over',f:()=>{acts([]);hint(null);flipTo(Math.round(flipA/PI)*PI+PI)}}])};
 
 async function birdAway(){const b=bird,st=b.userData.st;snd('clap',.8);st.look=0;st.spread=1;st.rate=17;st.amp=.95;const p0=b.position.clone();
  await tween(1.6,p=>{b.position.set(p0.x+p*2.5,p0.y+p*p*3.5,p0.z-p*3);b.rotation.y=lerp(PI*1.8,PI*2.6,p);b.rotation.x=-.4*p;st.legs=1-p},E.in);b.visible=false;birdMode=''}
 
 function backShowing(){return Math.cos(flipA)<0}
 async function flipTo(target){const a0=flipA;snd('paper',.45);buzz(8);await tween(.6,p=>flipA=lerp(a0,target,p),E.back);afterFlip()}
-function afterFlip(){if(phase!=='flip')return;if(backShowing()){tip('This is the back','Swipe up to read the whole story');hint(card,'drag',0,-120);acts([{t:'Read it',cls:'rust',f:expandBack}])}
- else{tip('Turn it over','Swipe sideways to read the back');hint(card,'drag',-120,0);acts([{t:'Turn it over',cls:'ghost',f:()=>flipTo(Math.round(flipA/PI)*PI+PI)}])}}
-async function expandBack(){if(phase!=='flip')return;phase='busy';hint(null);tip();acts([]);snd('slide',.8);buzz(8);
+function afterFlip(){if(phase!=='flip')return;if(backShowing()){hint(null);acts([]);phase='busy';wait(.35).then(()=>{phase='flip';expandBack()})}else turnHint()}
+async function expandBack(){if(phase!=='flip')return;if(HAND)$('fade').style.background='#c69a6b';phase='busy';hint(null);tip();acts([]);snd('slide',.8);buzz(8);
  const z0=card.position.z;if(!EMBED)openStory(true);
  await tween(.55,p=>{card.position.z=lerp(z0,1.2,E.in(p));card.position.y=lerp(0,.05,p);if(p>.45&&!EMBED)$('story').classList.add('on');if(EMBED)$('fade').style.opacity=E.in(p)},E.lin);
  card.position.set(0,0,0);phase='story';if(EMBED){toHost({type:'postcard-scene',ev:'story'});$('story').classList.remove('on')}}
-function closeStory(){$('story').classList.remove('on');$('story').setAttribute('aria-hidden','true');if(phase==='story'){phase='flip';afterFlip()}}
+function closeStory(){$('story').classList.remove('on');$('story').setAttribute('aria-hidden','true');if(phase==='story'){phase='flip';flipTo(0)}}
 /* ---------- interactions ---------- */
 let dragGoal=null;
 function onDown(e){
  if(phase==='seal'){pressing=true;stamp.visible=true;hum(true,0);buzz(5)}
  if(phase==='slide'||phase==='pull'){drag.cy=card.position.y;dragGoal=card.position.y}
- if(phase==='flap')drag.fa=env.flap.rotation.x;
+ if(phase==='flap'){holding=true;buzz(5)}
+ if(phase==='ps'){const w=tableHit(e);if(w&&psLines.reduce((n,l)=>n+l.d.length,0)<PS_MAX){drag.p=[psAt(w)];psNow={c:0,d:psLine(drag.p)};psDraw()}}
  if(phase==='flip'){drag.f0=flipA;flipV=0}}
 function onMove(e){const w=tableHit(e);
  if(phase==='slide'&&w&&drag.w0){dragGoal=clamp(drag.cy+(w.z-drag.w0.z)*1.1,0,OUT_Y+.3);if(dragGoal<OUT_Y*.62){dragGoal=null;cardIn()}}
  if(phase==='pull'&&w&&drag.w0){dragGoal=clamp(drag.cy+(w.z-drag.w0.z)*1.1,0,OUT_Y+.4);if(dragGoal>OUT_Y*.55){dragGoal=null;cardOut()}}
- if(phase==='flap'){const d=(e.clientY-drag.y0)/innerHeight;const p=clamp(d/.2,0,1.2);
-  // the seal holds the flap: it only gives a little, and trembles more the harder you pull
-  env.setFlap(-p*.16);env.sA.rotation.z=Math.sin(performance.now()*.09)*.05*p;env.sB.rotation.z=-env.sA.rotation.z*.6;env.sB.rotation.x=-p*.06;if(p>.55&&Math.random()<(p-.5)*.12){burst(sealWorld().setY(.06),1,0,.25)}
-  if(Math.random()<p*.25)snd('tick',.25+p*.4);if(Math.random()<p*.1)buzz(4);
-  if(p>=1)crack()}
- if(phase==='flip'){const dy=e.clientY-drag.y0,dx=e.clientX-drag.x0;if(backShowing()&&dy<-60&&Math.abs(dx)<40){drag.swUp=true;expandBack();return}if(Math.abs(dx)>Math.abs(dy))flipA=drag.f0+(dx/innerWidth)*PI*1.4}}
+ if(phase==='ps'&&drag.p&&w&&drag.p.length<900){const a=psAt(w),b=drag.p[drag.p.length-1];if(Math.hypot(a[0]-b[0],a[1]-b[1])>.35){drag.p.push(a);psNow.d=psLine(drag.p);psDraw()}}
+ if(phase==='flip'){const dy=e.clientY-drag.y0,dx=e.clientX-drag.x0;if(Math.abs(dx)>Math.abs(dy))flipA=drag.f0+(dx/innerWidth)*PI*1.4}}
 function onUp(e){
  if(phase==='slide'){dragGoal=null;const y0=card.position.y;tween(.4,p=>setCardY(lerp(y0,OUT_Y,p)),E.back)}
  if(phase==='pull'){dragGoal=null;const y0=card.position.y;tween(.35,p=>setCardY(lerp(y0,0,p)),E.out)}
- if(phase==='flap'){const a0=env.flap.rotation.x;env.sA.rotation.z=0;env.sB.rotation.z=0;env.sB.rotation.x=0;tween(.35,p=>env.setFlap(lerp(a0,0,p)),E.bounce)}
+ if(phase==='flap')holding=false;
+ if(phase==='ps'&&psNow){psLines.push(psNow);psNow=null;psDraw();psActs()}
  if(phase==='seal'){pressing=false;hum(false)}
  if(phase==='flip'){const v=drag.vx*1.4;const target=Math.round((flipA+v)/PI)*PI;const a0=flipA;
   if(Math.round(target/PI)!==Math.round(a0/PI)){snd('paper',.45);buzz(8)}
-  if(drag.swUp){return}
   tween(.6,p=>flipA=lerp(a0,target,p),E.back).then(afterFlip)}}
 
 /* ---------- story (a long letter) ---------- */
 const CROPS=[
- ['front',0,0,1,1,'The front door, same as ever.'],
- ['front',.4,.4,.58,.56,'The boots, lined up like they’re waiting for someone.'],
- ['front',.25,.62,.62,.38,'Nobody has raked since October.'],
- ['jam',0,0,1,1,'Grandma’s jam. Still on the sill!'],
- ['jam',.55,.02,.42,.72,'Her thyme survived us all.'],
- ['jam',.06,.04,.42,.5,'The garden through the kitchen window.'],
- ['boots',0,0,1,1,'Your red boots, right where you left them.'],
- ['drawing',0,0,1,1,'You drew this at 7.'],
- ['drawing',.76,.5,.24,.38,'You never forgot the dog.'],
- ['drawing',0,0,.34,.42,'Look at that sun.'],
- ['jar',0,0,1,1,'She labelled every single jar.']];
+ ['front',0,0,1,1,'You two, out for every puddle.'],
+ ['front',.18,.06,.4,.68,'The big ones had room to grow.'],
+ ['front',.56,.3,.34,.4,'The small ones, still yours.'],
+ ['jam',0,0,1,1,'Grandma’s jam. The last jar!'],
+ ['drawing',0,0,1,1,'All of us, by you.']];
 let PH=[];
 function buildPhotos(){PH=CROPS.map(([f,x,y,w,h,c])=>{const im=IMG[f];if(!im)return{src:'img/'+f+'.jpg',c};const sw=im.width*w,sh=im.height*h,k=Math.min(1.6,1200/sw);
  const cv2=document.createElement('canvas');cv2.width=Math.round(sw*k);cv2.height=Math.round(sh*k);cv2.getContext('2d').drawImage(im,im.width*x,im.height*y,sw,sh,0,0,cv2.width,cv2.height);
  return{src:cv2.toDataURL('image/jpeg',.88),c,w:cv2.width,h:cv2.height}})}
-const FLOW=[['t',"Cleared out Mum's house this weekend. Every room had something of you in it."],['f',0],['p',1,2],['t','Then the kitchen.'],['f',3],['p',4,5],['f',6],['t','And in the drawer in your old room:'],['f',7],['p',8,9],['f',10]];
+const FLOW=[['t',"Cleared out Mum's house this weekend. Every room had something of you in it."],['f',0],['p',1,2],['t','Then the kitchen.'],['f',3],['t','And in the drawer in your old room:'],['f',4]];
 function figure(i,cls){const ph=PH[i],f=document.createElement('figure');f.className='ph '+(cls||'');const bt=document.createElement('button');bt.setAttribute('aria-label','Open photo '+(i+1)+' full screen');
  const im=document.createElement('img');im.src=ph.src;im.alt=ph.c;im.loading='lazy';if(ph.w){im.width=ph.w;im.height=ph.h}bt.appendChild(im);bt.onclick=()=>lightbox(i);f.appendChild(bt);
  const c=document.createElement('figcaption');c.textContent=ph.c;f.appendChild(c);return f}
@@ -910,6 +935,9 @@ $('sClose').onclick=closeStory;
 addEventListener('keydown',e=>{if(!$('lb').classList.contains('on'))return;if(e.key==='Escape')$('lX').onclick();if(e.key==='ArrowRight')lightbox(lbI+1);if(e.key==='ArrowLeft')lightbox(lbI-1)});
 
 /* ---------- top bar ---------- */
+/* Skip plays the same scene faster, up to the next thing the person does. */
+let warp=1;function fast(on){warp=1;$('fast').hidden=!on||STORY.noSkip}
+$('fast').onclick=()=>{ac();warp=6;$('fast').hidden=true};
 function setSeg(){$('mSend').setAttribute('aria-pressed',mode==='send');$('mOpen').setAttribute('aria-pressed',mode==='open')}
 async function goSend(){tw=[];$('story').classList.remove('on');await fade(1,.35);startSend()}
 $('mSend').onclick=()=>{ac();goSend()};
@@ -934,6 +962,11 @@ function frame(dt,draw=true){
    ring(pressing||pressP>0?pressP:null,env.sB);hum(pressing,pressP);
    if(pressing&&Math.random()<dt*(4+pressP*14)){snd('tick',.2+pressP*.4);buzz(3)}
    if(pressP>=1)sealDone();if(pressP===0&&!pressing)stamp.visible=false}
+  if(phase==='flap'&&(holding||holdP>0)){holdP=clamp(holdP+(holding?dt/.8:-dt/.3),0,1);const p=holdP;
+   // the wax holds the flap: it gives a little, and trembles more the longer you press
+   env.setFlap(-p*.16);env.sA.rotation.z=Math.sin(performance.now()*.09)*.05*p;env.sB.rotation.z=-env.sA.rotation.z*.6;env.sB.rotation.x=-p*.06;
+   ring(p>0?p:null,env.sB);hum(holding,p);if(Math.random()<p*.25)snd('tick',.25+p*.4);if(Math.random()<p*.1)buzz(4);if(p>.55&&Math.random()<(p-.5)*.1)burst(sealWorld().setY(.06),1,0,.25);
+   if(p>=1)crack()}
   if(dragGoal!=null&&(phase==='slide'||phase==='pull'))setCardY(lerp(card.position.y,dragGoal,1-Math.exp(-dt*22)));
   stepFx(dt);
   if(dust){const P=dust.geometry.attributes.position,t=performance.now()/1000;for(let i=0;i<P.count;i++){let y=P.getY(i)+dt*.04;if(y>2.5)y=0;P.setY(i,y);P.setX(i,P.getX(i)+Math.sin(t*.3+i)*dt*.02)}P.needsUpdate=true}
@@ -944,11 +977,11 @@ function frame(dt,draw=true){
  else stepFlight(dt);
  if(hintObj&&phase!=='busy'){toScreen(hintObj,hs);$('hint').style.transform=`translate(${hs.x}px,${hs.y}px)`}
  if(draw)(fitNear(),R.render(scene,cam))}
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!manual)frame(dt);requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!manual)for(let i=warp;i>0;i--)frame(dt,i===1);requestAnimationFrame(loop)}
 
 /* ---------- boot ---------- */
 (async()=>{
- const fontsReady=Promise.race([Promise.all([document.fonts.load("60px 'Young Serif'"),document.fonts.load("600 34px Figtree"),document.fonts.load("500 34px Figtree")]),new Promise(r=>setTimeout(r,2500))]);
+ const fontsReady=Promise.race([Promise.all([document.fonts.load("60px YoungSerif_400Regular"),document.fonts.load("600 34px Instrument Sans"),HandPaint.loadCardFonts()]),new Promise(r=>setTimeout(r,2500))]);
  await Promise.all([fontsReady,...['front','jam','boots','drawing','jar'].map(loadImg)]);
  let envMap=null;try{const hdr=await new Promise((res,rej)=>new T.TextureLoader().load('env.png',res,undefined,rej));hdr.encoding=T.RGBEEncoding;hdr.minFilter=hdr.magFilter=T.NearestFilter;hdr.generateMipmaps=false;const pm=new T.PMREMGenerator(R);envMap=pm.fromEquirectangular(hdr).texture;hdr.dispose();pm.dispose()}catch(e){envMap=makeEnv()}
  S1.environment=envMap;S2.environment=makeEnv();
@@ -959,30 +992,34 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!manual)fr
  buildTable();env=buildEnvelope();S1.add(env.outer);stamp=buildStamp();bird=buildBird();bird.visible=false;S1.add(bird);buildSky();
  for(const sc of[S1,S2])sc.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m.metalness<.5)m.envMapIntensity=sc===S1?.7:.35});card.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{m.envMapIntensity=.3})})});
  [wax,waxTop].forEach(m=>{m.envMapIntensity=.28});
- buildPhotos();
+ if(!EMBED)buildPhotos();
  resize();
  $('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);
- window.__P={applyCard,LOOK,FOLD,get wax(){return wax},frame:(d,r)=>frame(d,r),draw:()=>(fitNear(),R.render(scene,cam)),setManual:m=>manual=m,startOpen,startSend,go:async(p)=>{},get phase(){return phase},env,card,bird,rig,cam,S1,S2,
+ window.__P={applyCard,LOOK,FOLD,get wax(){return wax},frame:(d,r)=>frame(d,r),draw:()=>(fitNear(),R.render(scene,cam)),setManual:m=>manual=m,startOpen,startSend,go:async(p)=>{},get phase(){return phase},get warp(){return warp},rest:sealed,env,card,bird,rig,cam,S1,S2,
   press:v=>{pressing=v;if(v)stamp.visible=true},flip:a=>flipA=a,cardIn,crack,cardOut,sendBird,openStory,lightbox,expandBack};
  requestAnimationFrame(loop);
  if(EMBED){document.body.classList.add('embed');if(window.__POSTLING_FS)document.documentElement.style.setProperty('--fs',window.__POSTLING_FS);
-  const play=d=>{if(!d||d.type!=='postcard-play')return;applyCard(d.card||{}).then(()=>{$('fade').style.opacity=1;d.mode==='open'?startOpen():startSend()})};
+  const play=d=>{if(!d||d.type!=='postcard-play')return;applyCard(d.card||{}).then(()=>{$('fade').style.background='';$('fade').style.opacity=1;fast(false);d.mode==='open'?startOpen():startSend()})};
   addEventListener('message',e=>{let d=e.data;if(typeof d==='string'){try{d=JSON.parse(d)}catch(_){return}}play(d)});
   toHost({type:'postcard-scene',ev:'ready'});
   /* The app sets this before the page loads. */
   if(window.__POSTLING_PLAY)play(window.__POSTLING_PLAY)}
- if(/[?&]fps/.test((window.__POSTLING_Q||location.search))){const b=document.createElement('div');b.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;font:600 13px/1 Figtree,system-ui;background:rgba(42,38,35,.8);color:#F3EEE6;padding:6px 8px;border-radius:8px;pointer-events:none';document.body.appendChild(b);
+ if(/[?&]fps/.test((window.__POSTLING_Q||location.search))){const b=document.createElement('div');b.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;font:600 13px/1 Instrument Sans,system-ui;background:rgba(42,38,35,.8);color:#F3EEE6;padding:6px 8px;border-radius:8px;pointer-events:none';document.body.appendChild(b);
   let n=0,t0=performance.now(),worst=0,prev=t0;const tick=t=>{n++;worst=Math.max(worst,t-prev);prev=t;if(t-t0>=1000){const fps=Math.round(n*1000/(t-t0));b.textContent=fps+' fps · worst '+Math.round(worst)+' ms';toHost({type:'postcard-scene',ev:'fps',fps,worst:Math.round(worst)});n=0;t0=t;worst=0}requestAnimationFrame(tick)};requestAnimationFrame(tick)}
  else startSend()})();
 async function applyCard(c){
- Object.assign(STORY,{from:c.from||STORY.from,to:c.to||STORY.to,line:c.line??STORY.line,msg:c.msg||STORY.msg,count:c.count||STORY.count,when:c.when||STORY.when,at:c.at||null});
+ Object.assign(STORY,{from:c.from||STORY.from,to:c.to||STORY.to,line:c.line??STORY.line,msg:c.msg||STORY.msg,count:c.count||STORY.count,when:c.when||STORY.when,at:c.at||null,rule:c.rule,land:c.land,shelf:!!c.shelf,noSkip:!!c.noSkip});
+ HAND=c.hand?{hand:c.hand,look:c.cardLook,pen:HandPaint.envelopePen(c.cardLook),postmark:c.postmark||['',''],front:c.src?{uri:c.src,width:1,height:1}:undefined}:null;
+ if(HAND)HAND.pics=await HandPaint.loadPictures([...HandPaint.picturesOn(HAND.hand),c.src]);
+ psLines=HAND?HAND.hand.ps.slice():[];psNow=null;
+ const cw=HAND?.982:1.5;if(cw!==CW){CW=cw;const b=card.children[0];b.geometry.dispose();b.geometry=new T.BoxGeometry(CW,CH,Z.cardT)}
  if(c.pos){const m=/^(\d+)%/.exec(c.pos);if(m)STORY.fx=+m[1]/100}
  if(c.src){await new Promise(r=>{const i=new Image();i.onload=()=>{IMG.front=i;r()};i.onerror=r;i.src=c.src})}
  // the back shows the story's own first photo, never the front again
  if('backSrc' in c){IMG.back=null;if(c.backSrc)await new Promise(r=>{const i=new Image();i.onload=()=>{IMG.back=i;r()};i.onerror=r;i.src=c.backSrc})}
  if(c.postmark){STORY.pmDay=c.postmark[0];STORY.pmYear=c.postmark[1]}
+ if(c.look)Object.assign(LOOK,c.look);if(c.sealTime)STORY.sealTime=c.sealTime;psDraw();
  const mats=card.children[0].material;mats[4].map.dispose();mats[4].map=cardFront();mats[4].needsUpdate=true;mats[5].map.dispose();mats[5].map=cardBack();mats[5].needsUpdate=true;
- if(c.look)Object.assign(LOOK,c.look);if(c.sealTime)STORY.sealTime=c.sealTime;
  envTexs().forEach((t,i)=>{const m=env.mats[i];m.map.dispose();m.map=t;m.needsUpdate=true});
  [wax,waxTop].forEach(m=>m.color.set(LOOK.wax));env.blob.material.color.set(shade(LOOK.seal,.9));
  const st=sealTex();waxTop.bumpMap.dispose();waxTop.bumpMap=st;waxTop.needsUpdate=true;
