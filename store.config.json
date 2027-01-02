@@ -40,24 +40,23 @@
     "info": {
       "en-US": {
         "title": "Postling: Letters by Dove",
-        "subtitle": "Slow photo letters by dove",
-        "description": "Postling brings back the feeling of getting a letter.\n\nChoose one photo for the front. Turn the card over and fill the back with your story: more photos, a short video, a few words, even your own handwriting, photographed and placed right on the paper.\n\nMake it yours. Pick the envelope, the wax, the seal mark, the paper, the ink and the lettering, and watch your envelope change as you go.\n\nSeal it. Press your seal into warm wax, and a dove lifts the letter and flies off with it.\n\nIt arrives when you choose: tomorrow at 8 in the morning, or right away. Until then it stays sealed. They can see it is on its way and follow the dove across the map, but nobody can peek inside.\n\nOpen it like a real letter. The dove lands, you break the seal, pull the card out and turn it over to read the story. Photos and videos open full screen and can be saved.\n\nSend it through any app. You get a link to send on WhatsApp, Messages or anywhere else. They can open it in Postling, or right in their browser without the app. Only the person it was meant for can read it.\n\nKeep what matters. Every letter you send and receive stays in your Keepsakes.\n\nNo feed, no likes, no followers, no ads. Just letters between people who care about each other.",
+        "subtitle": "Send slow, sealed photo cards",
+        "description": "Postling brings back the feeling of getting a letter.\n\nChoose one photo for the front. Turn the card over and fill the back with your story: more photos, a short video, a few words, even your own handwriting, photographed and placed right on the paper.\n\nMake it yours. Pick the envelope, the wax, the seal mark, the paper, the ink and the lettering, and watch your envelope change as you go.\n\nSeal it. Press your seal into warm wax, and a dove lifts the letter and flies off with it.\n\nIt arrives when you choose: tomorrow at 8 in the morning, or right away. Until then it stays sealed. They can see it is on its way and follow the dove across the map, but nobody can peek inside.\n\nOpen it like a real letter. The dove lands, you break the seal, pull the card out and turn it over to read the story. Photos and videos open full screen and can be saved.\n\nSend it through any app. You get a link to send in Messages or any chat app. They can open it in Postling, or right in their browser without the app. Only the person it was meant for can read it.\n\nKeep what matters. Every letter you send and receive stays in your Keepsakes.\n\nNo feed, no likes, no followers, no ads. Just letters between people who care about each other.",
         "keywords": [
-          "letter",
           "postcard",
           "mail",
           "pen pal",
           "grandparents",
           "family",
-          "photo",
           "handwriting",
           "keepsake",
-          "slow",
           "friends",
-          "greeting"
+          "greeting",
+          "envelope",
+          "note"
         ],
         "releaseNotes": "The first Postling. Write a letter, seal it with wax and send it with a dove.",
-        "promoText": "Send someone a real letter again. Pick a photo, write on the back, seal it with wax, and watch a dove carry it to them. It stays sealed until it lands.",
+        "promoText": "Pick a photo, write on the back, seal it with wax, and watch a dove carry it to someone you love. It stays sealed until it lands.",
         "supportUrl": "https://limitless-canary-778.eu-west-1.convex.site/support",
         "privacyPolicyUrl": "https://limitless-canary-778.eu-west-1.convex.site/privacy",
         "screenshots": {
@@ -66,9 +65,9 @@
             "store/apple/screenshot/en-US/APP_IPHONE_67/02-s_after.png",
             "store/apple/screenshot/en-US/APP_IPHONE_67/03-o_landed.png",
             "store/apple/screenshot/en-US/APP_IPHONE_67/04-route.png",
-            "store/apple/screenshot/en-US/APP_IPHONE_67/05-look.png",
-            "store/apple/screenshot/en-US/APP_IPHONE_67/06-front.png",
             "store/apple/screenshot/en-US/APP_IPHONE_67/07-read.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_67/06-front.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_67/05-look.png",
             "store/apple/screenshot/en-US/APP_IPHONE_67/08-home.png"
           ]
         }
