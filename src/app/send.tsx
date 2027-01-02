@@ -67,7 +67,9 @@ export default function Send() {
         setVideoUp,
       );
       reset();
-      router.replace({ pathname: '/sent/[code]', params: { code: sent.code } });
+      // The card is gone, so the steps that made it are too: from here, back leads home.
+      router.dismissTo('/');
+      router.push({ pathname: '/sent/[code]', params: { code: sent.code } });
     } catch (e) {
       sending.current = false;
       setVideoUp(null);
