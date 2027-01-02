@@ -28,7 +28,7 @@ export default function SceneCheck() {
   const [imgs, setImgs] = useState<{ frontSrc: string; backSrc: string } | undefined>();
 
   useEffect(() => {
-    sceneImages(letter.front, letter.story).then(setImgs);
+    sceneImages(letter).then(setImgs);
   }, [letter]);
 
   const card = useMemo(

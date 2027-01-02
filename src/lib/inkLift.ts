@@ -8,6 +8,9 @@
  * paper is there (that evens out shadows and uneven light). A pixel is ink as
  * far as it's darker than its paper. Whatever surrounds the paper is cleared,
  * then it's cropped to the writing.
+ *
+ * With `colour`, for drawings, whatever is more colourful than the paper counts
+ * too (yellow crayon is hardly darker than paper), and it keeps its colours.
  */
 export const INK_LIFT_JS = String.raw`
 async function liftInk(src, opts) {
@@ -46,13 +49,21 @@ async function liftInk(src, opts) {
     return a * (1 - ty) + b * ty;
   };
 
+  // The paper's own tint, so cream paper doesn't count as colour.
+  const colourful = (j) => (Math.max(px[j], px[j + 1], px[j + 2]) - Math.min(px[j], px[j + 1], px[j + 2]));
+  const tints = [];
+  if (opts.colour) for (let i = 0; i < L.length; i += 97) if (L[i] > paperAt(i % W, (i / W) | 0) * 0.95) tints.push(colourful(i * 4));
+  const tint = tints.sort((a, b) => a - b)[tints.length >> 1] || 0;
+
   // Ink strength: how much darker than the paper, eased into a soft edge.
-  const lo = opts.lo ?? 0.15, hi = opts.hi ?? 0.42;
+  const lo = opts.lo ?? (opts.colour ? 0.08 : 0.15), hi = opts.hi ?? (opts.colour ? 0.24 : 0.42);
   const A = new Uint8ClampedArray(W * H);
   for (let i = 0; i < A.length; i++) {
     const p = paperAt(i % W, (i / W) | 0);
     if (p < 40) continue; // too dark to be paper
-    let t = ((p - L[i]) / p - lo) / (hi - lo);
+    let s = (p - L[i]) / p;
+    if (opts.colour) s = Math.max(s, (colourful(i * 4) - tint) / p);
+    let t = (s - lo) / (hi - lo);
     if (t <= 0) continue; if (t > 1) t = 1;
     const a = t * t * (3 - 2 * t);
     if (a >= 0.08) A[i] = a * 255;
@@ -91,7 +102,15 @@ async function liftInk(src, opts) {
   const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
   const crop = document.createElement('canvas'); crop.width = cw; crop.height = ch;
   const ccx = crop.getContext('2d'); const out = ccx.createImageData(cw, ch);
-  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) out.data[(y * cw + x) * 4 + 3] = A[(y + y0) * W + x + x0];
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const o = (y * cw + x) * 4, i = (y + y0) * W + x + x0, a = A[i];
+    out.data[o + 3] = a;
+    if (!opts.colour || !a) continue;
+    // As bright as on white paper, whatever the light was. And the paper comes
+    // back out of the soft edges, or every line gets a pale rim.
+    const p = paperAt(i % W, (i / W) | 0), k = a / 255;
+    for (let c = 0; c < 3; c++) out.data[o + c] = (px[i * 4 + c] * 255 / p - 255 * (1 - k)) / k;
+  }
   ccx.putImageData(out, 0, 0);
 
   const s = Math.min(1, maxOut / Math.max(cw, ch));

@@ -85,6 +85,13 @@ export function layoutWords(text: string, type: string, size: number, w: number)
   return { words, fs, font, lineHeight, h: (line + 1) * lineHeight };
 }
 
+/** Which word a point is on, seen from the words' own corner (see `toLocal`). */
+export function wordAt(i: Extract<Item, { kind: 'words' }>, x: number, y: number): number | null {
+  const l = layoutWords(i.text, i.type, i.size, i.w);
+  const near = (w: Word) => x >= w.x - l.fs * 0.15 && x <= w.x + w.w + l.fs * 0.15 && y >= w.y - l.fs && y <= w.y + l.lineHeight - l.fs;
+  return l.words.find(near)?.n ?? null;
+}
+
 /** The stroke through a word that was changed: drawn in a 100 by 30 box laid over the word. */
 export const CROSS_OUT = 'M1 17Q30 9 98 12Q50 15 4 22Q50 16 96 18';
 export const crossBox = (w: Word, fs: number) => ({ x: w.x - w.w * 0.04, y: w.y - fs * 0.72, w: w.w * 1.08, h: fs * 0.9 });
@@ -177,7 +184,7 @@ export function envelopePen(look: Pick<LetterLook, 'envelope'>) {
 export const photoSlot = (n: number) => [[6, 6, -2.5], [32, 44, 3], [7, 66, -3.5], [38, 10, 4]][n % 4];
 
 /** The box around a pen line. */
-function around(d: string) {
+export function around(d: string) {
   const n = (d.match(/-?\d*\.?\d+/g) ?? []).map(Number);
   const xs = n.filter((_, i) => i % 2 === 0);
   const ys = n.filter((_, i) => i % 2 === 1);

@@ -10,8 +10,9 @@ import { arrivalWords, service, type SealedCard } from '@/data';
  */
 export async function shareCardLink(card: SealedCard): Promise<boolean> {
   const link = `${config.linkBase}/c/${card.code}`;
+  const when = card.openWhen ? `Open it ${card.openWhen}` : `It lands ${arrivalWords(card.arrivesAt)}`;
   const res = await Share.share({
-    message: `I sent you a letter on Postling. It lands ${arrivalWords(card.arrivesAt)}: ${link}`,
+    message: `I sent you a letter on Postling. ${when}: ${link}`,
   });
   // iOS reports a cancelled sheet as dismissed; Android can't tell, so it counts as shared.
   if (res.action === Share.dismissedAction) return false;

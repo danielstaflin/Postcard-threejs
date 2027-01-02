@@ -15,6 +15,11 @@ export async function uploadVideo(uri: string, uploadUrl: string, onProgress: (p
   return id;
 }
 
+export async function uploadAudio(uri: string, uploadUrl: string): Promise<string> {
+  const blob = await (await fetch(uri)).blob();
+  return post(blob, uploadUrl, blob.type.split(';')[0] || 'audio/webm');
+}
+
 async function post(blob: Blob, uploadUrl: string, type: string): Promise<string> {
   const res = await fetch(uploadUrl, { method: 'POST', headers: { 'Content-Type': type }, body: blob });
   if (!res.ok) throw new Error(`Upload failed (${res.status})`);

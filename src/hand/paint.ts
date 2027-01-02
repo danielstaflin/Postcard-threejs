@@ -20,6 +20,7 @@ import {
   waveBars,
   type Item,
 } from './layout';
+import { waxOf } from './wax';
 import { inOrder, type HandOf, type Line, type Wax } from './model';
 
 /**
@@ -103,7 +104,6 @@ function print(x: Ctx, look: LetterLook, h: number) {
   x.restore();
 }
 
-export const waxOf = (i: { wax?: Wax }, look: LetterLook, from: string): Wax => i.wax ?? { seal: look.seal, mark: look.sealMark, initial: (from.trim()[0] ?? 'P').toUpperCase() };
 
 /** The blob of a wax seal in a 100 by 100 box, the same outline the app draws. */
 export const WAX_BLOB = 'M50 6C68 5 86 17 90 34C97 50 92 70 77 82C62 96 38 96 24 84C8 72 3 50 11 33C17 15 33 6 50 6Z';

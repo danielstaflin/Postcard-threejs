@@ -1,4 +1,4 @@
-import type { BoxEntry, CardDraft, ClaimResult, OpenCard, SealedCard, SentCard } from './types';
+import type { BoxEntry, CardDraft, ClaimResult, OpenCard, SealedCard, SentCard, Signature } from './types';
 
 /**
  * The single seam between screens and the backend. Screens only talk to
@@ -24,6 +24,16 @@ export interface PostlingService {
   box(): Promise<BoxEntry[]>;
   /** `onVideo` follows the videos going up, from 0 to 1; it's never called for a card without any. */
   send(draft: CardDraft, onVideo?: (progress: number) => void): Promise<SentCard>;
+  /**
+   * "Let others sign it first": a link to pass round before the card is
+   * sealed. Everyone with it adds a line on a strip of the card's paper.
+   * Starting a new round ends the one before.
+   */
+  startSigning(from: string, to: string, paper: string): Promise<{ code: string; link: string }>;
+  /** The lines so far, or null once the round is over. */
+  signatures(code: string): Promise<Signature[] | null>;
+  /** The card is back with its sender: the link stops working. */
+  endSigning(code: string): Promise<void>;
   /** Whether the signed-in person sent this card. */
   isMine(card: SealedCard): boolean;
   /** The name your cards are signed with, if you've given one. */

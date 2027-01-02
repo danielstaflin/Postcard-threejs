@@ -28,9 +28,25 @@ export async function uploadImage(uri: string, uploadUrl: string): Promise<strin
   return post(file, uploadUrl, mimeType);
 }
 
-/** Uploads one local video file and returns its storage id. */
-export function uploadVideo(uri: string, uploadUrl: string, onProgress: (progress: number) => void): Promise<string> {
+/** Uploads one video file and returns its storage id. */
+export async function uploadVideo(uri: string, uploadUrl: string, onProgress: (progress: number) => void): Promise<string> {
+  if (/^https?:/.test(uri)) {
+    const dir = new Directory(Paths.cache, 'upload');
+    if (!dir.exists) dir.create();
+    const file = await File.downloadFileAsync(uri, new File(dir, `video-${Date.now()}.mp4`));
+    return post(file, uploadUrl, 'video/mp4', onProgress);
+  }
   return post(new File(uri), uploadUrl, videoType(uri), onProgress);
+}
+
+/** Uploads one recorded voice. Recordings are m4a; one from a browser keeps its own type. */
+export async function uploadAudio(uri: string, uploadUrl: string): Promise<string> {
+  if (!/^https?:/.test(uri)) return post(new File(uri), uploadUrl, 'audio/mp4');
+  // Already on a card: an answer takes the voices it replies to along.
+  const dir = new Directory(Paths.cache, 'upload');
+  if (!dir.exists) dir.create();
+  const file = await File.downloadFileAsync(uri, new File(dir, `voice-${Date.now()}.m4a`));
+  return post(file, uploadUrl, 'audio/mp4');
 }
 
 async function post(file: File, uploadUrl: string, mimeType: string, onProgress?: (progress: number) => void): Promise<string> {

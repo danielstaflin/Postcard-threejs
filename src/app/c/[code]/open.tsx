@@ -19,7 +19,7 @@ export default function OpenCardScreen() {
   useEffect(() => {
     service.open(code).then(async (c) => {
       if (!c) return router.replace({ pathname: '/c/[code]', params: { code } });
-      setCard(toSceneCard(c, await sceneImages(c.front, c.story)));
+      setCard(toSceneCard(c, await sceneImages(c)));
     });
   }, [code]);
 
@@ -27,7 +27,7 @@ export default function OpenCardScreen() {
     if (e.ev !== 'story' || done.current) return;
     done.current = true;
     await service.markOpened(code);
-    router.replace({ pathname: '/c/[code]/read', params: { code } });
+    router.replace({ pathname: '/c/[code]/read', params: { code, fresh: '1' } });
   };
 
   return (

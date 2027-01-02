@@ -58,8 +58,10 @@ export default function Sent() {
         {card && (
           <Text style={styles.body}>
             {shared
-              ? `They have the link. The dove lands ${arrivalWords(card.arrivesAt)}.`
-              : `Now send ${card.recipientLabel} the link in any chat, so the dove can find them. It lands ${arrivalWords(card.arrivesAt)}.`}
+              ? card.openWhen
+                ? `They have the link. It stays sealed until they open it ${card.openWhen}.`
+                : `They have the link. The dove lands ${arrivalWords(card.arrivesAt)}.`
+              : `Now send ${card.recipientLabel} the link in any chat, so the dove can find them. ${card.openWhen ? `It stays sealed until they open it ${card.openWhen}` : `It lands ${arrivalWords(card.arrivesAt)}`}.`}
           </Text>
         )}
       </ScrollView>
