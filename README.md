@@ -26,9 +26,10 @@ Checks: `npm run typecheck` and `npm run lint`.
 | --- | --- |
 | `src/app/` | Screens (Expo Router). `c/[code]` is where a card link lands, in the app and on the web. `dev/scene` is the frame-rate check for the 3D scene. |
 | `src/data/` | The one seam between screens and the backend (`service.ts`), its mock, and the card types. |
+| `src/hand/` | The handmade card: what it can hold, where everything goes, and how it's drawn. Plain TypeScript, shared by the app, the 3D scene, the browser letter and the server. |
 | `src/scene/` | The seal / send / open scene: a WebView on phones, an iframe on the web, and the message protocol between app and scene. |
 | `src/theme/` | Ochre & rust tokens, and the curated sets a sender can pick for their letter. |
-| `public/scene/` | The Three.js scene from the prototype. The web card serves it as a page; the app packs it into one file with `npm run scene:build` (run that after editing the scene). |
+| `public/scene/` | The Three.js scene from the prototype. The web card serves it as a page; the app packs it into one file with `npm run scene:build` (run that after editing the scene or `src/hand`). |
 | `convex/` | The backend on Convex: cards, photos in file storage, the claim that locks a link to one phone, delivery scheduled at the arrival time, push through Expo, and the page a card link opens (`http.ts`). Each phone is identified by a random device key kept in secure storage until email sign-in exists. |
 
 ## Milestones
@@ -64,9 +65,17 @@ A card's link opens the whole letter in any browser: `web/letter` (the page), se
 - When it lands they get a browser notification where that works, and a calendar alert everywhere else (iPhones).
 - `npm test` covers who may read what.
 
+## Handmade cards
+
+A card's back is a list of things on paper (`src/hand/model.ts`), measured in hundredths of the card's width. The app draws it with its own views (`src/components/hand`), the 3D scene and the browser with a canvas (`src/hand/paint.ts`): change both together. Apps from before handmade cards get the same card as a plain story.
+
+- "Let others sign it first" gives out a link, `/sign/<code>` (`web/sign`, `convex/signing.ts`). It works until the sender takes the card back, or for a week.
+- Voices need the microphone, and `expo-audio` is native: both need a new app build.
+- `npm run metrics:build` measures the fonts again after one is added.
+
 ## The front page
 
 `<site>/` is a small page with the film and the way to the App Store: `web/home`, served by `convex/home.ts`. After editing it, run `npm run letter:build` and deploy Convex. Two deployment settings fill it in:
 
-- `npm run home:film` puts `web/home/film.mp4` in file storage and sets `HOME_FILM`. The film's photos are CC BY 2.0, so the credit at the foot of the page must stay with it. It's silent until the licence for its music is settled; a version with that music must also show "Created in collaboration with ElevenLabs" there.
+- `npm run home:film` puts `web/home/film.mp4` in file storage and sets `HOME_FILM`. The photos in it are from Pexels. It's silent until the licence for its music is settled; a version with that music must also show "Created in collaboration with ElevenLabs" there.
 - On release day: `npx convex env set APP_STORE_URL https://apps.apple.com/app/id6852479477`. Until then the page says "Coming soon to the App Store". Setting it also turns on the "Write one back" link at the end of a letter in the browser.

@@ -302,7 +302,7 @@ export default function Write() {
   if (step === 'front')
     return (
       <Ground color={colors.desk} left={{ label: 'Not now', onPress: leave }}>
-        <Text style={styles.h1} accessibilityRole="header">Pick the front</Text>
+        <Text style={styles.h1} accessibilityRole="header">{draft.front ? 'The front' : 'Pick the front'}</Text>
         <View style={styles.middle} onLayout={measure}>
           <Pressable
             onPress={() => pickFront('library')}
@@ -392,6 +392,11 @@ export default function Write() {
         <Text style={[styles.h1, { paddingBottom: 10 }]} accessibilityRole="header">Write back to {to}</Text>
       ) : (
         <View style={styles.names}>
+          {draft.front && (
+            <Pressable onPress={() => setStep('front')} style={({ pressed }) => [styles.frontThumb, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Back to the front of the card">
+              <Image source={{ uri: draft.front.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            </Pressable>
+          )}
           <Name label="To" value={draft.recipientLabel} onChange={(t) => update({ recipientLabel: t })} placeholder="who is it for?" grow={3} />
           <Name label="From" value={draft.senderName} onChange={(t) => update({ senderName: t })} placeholder="you" grow={2} />
         </View>
@@ -551,6 +556,7 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 10 },
   half: { flex: 1, paddingHorizontal: 10 },
 
+  frontThumb: { width: 44, height: 50, borderWidth: 2, borderColor: '#FFFFFF', transform: [{ rotate: '-3deg' }] },
   names: { flexDirection: 'row', gap: 14, paddingHorizontal: 20 },
   name: { flexShrink: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8, borderBottomWidth: 1.5, borderBottomColor: '#A88C63' },
   nameLabel: { fontFamily: fonts.uiMedium, fontSize: 16, color: '#5B4B36' },

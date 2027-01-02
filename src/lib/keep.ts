@@ -99,3 +99,8 @@ export function countRead(code: string): number {
     return 1;
   }
 }
+
+/** The signature and the counts go when someone deletes their data. */
+export function forgetKept() {
+  for (const f of [pen(), counts()]) if (f.exists) f.delete();
+}

@@ -17,7 +17,7 @@ export function appStoreUrl(): string | null {
 }
 
 const FILM_STORY =
-  'A short film with captions and no sound. You could just text it. Or make Grandma a card: the last two weeks, roughly, with photos of snow, a pug and a pot of meatballs. Press the wax. Wait for the dove. It takes all night. Totally unnecessary. She’ll love it. For when you’re just thinking of someone.';
+  'A short film with captions and no sound. You could just text it. Or make Grandma a card: write all over it. Someone called Ella tapes a photo of a jam jar to the back, types a few words, and circles the jar and draws a heart with a finger. Press the wax. Wait for the dove. It takes all night. Totally unnecessary. She’ll love it. For when you’re just thinking of someone.';
 
 export const home = httpAction(async (ctx, req) => {
   const dir = `/w/${assetVersion}`;

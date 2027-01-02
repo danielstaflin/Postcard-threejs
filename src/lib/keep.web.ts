@@ -21,3 +21,7 @@ export function countRead(code: string): number {
   localStorage.setItem(`postling.reads.${code}`, String(n));
   return n;
 }
+
+export function forgetKept() {
+  for (const k of Object.keys(localStorage)) if (k === KEY || k.startsWith('postling.reads.')) localStorage.removeItem(k);
+}

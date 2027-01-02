@@ -189,6 +189,29 @@ function seed() {
       hearted: true,
       hand: hand([photo(front, 7, 8, 80, -2), words('The leaves came down all at once.', 9, 74, 80, 6.6, 1), sign(names.daniel, 58, 97, 34, -4)], { place: 'Copenhagen', weather: 'first frost', stamp: front }),
     }),
+    card({
+      code: 'h4s9v',
+      senderName: 'Maja',
+      recipientLabel: ME,
+      look: { ...defaultLook, envelope: 'sage', seal: 'brass', sealMark: 'star' },
+      sentAt: minutesFromNow(-90 * DAY),
+      arrivesAt: minutesFromNow(-89 * DAY),
+      front: boots,
+      opened: true,
+      hand: hand([photo(boots, 24, 7, 66, 2), words('Found the puddle you told us about.', 8, 76, 70, 6.6, -1.5), sign(names.maja, 60, 97, 34, -5)], { place: 'Viborg', weather: 'rain, then sun', stamp: boots }),
+    }),
+    card({
+      code: 'b5n1c',
+      senderName: ME,
+      recipientLabel: 'Grandma',
+      look: { ...defaultLook, envelope: 'rust', seal: 'ochre', sealMark: 'initial' },
+      sentAt: minutesFromNow(-120 * DAY),
+      arrivesAt: minutesFromNow(-119 * DAY),
+      front: jam,
+      opened: true,
+      hearted: true,
+      hand: hand([photo(jam, 8, 7, 60, -2.5, heart), words('Two jars made it home. One didn’t.', 8, 62, 76, 6.6, 1), sign(names.daniel, 58, 97, 34, -4)], { place: 'Skagen', weather: 'last warm day', stamp: jam }),
+    }),
   ];
   return new Map(list.map((c) => [c.code, c]));
 }

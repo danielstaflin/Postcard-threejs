@@ -4,7 +4,7 @@ import type { ArrivalChoice, CardItem, Hand, ImageRef, OpenCard } from '@/data/t
 import { inkHex, lineHex, roomFor, signSpot } from '@/hand/layout';
 import { emptyHand, isBlank } from '@/hand/model';
 import { waxOf } from '@/hand/wax';
-import { dropDraft, keepDraft, keepSignature, keptDraft, keptSignature, type Signature } from '@/lib/keep';
+import { dropDraft, forgetKept, keepDraft, keepSignature, keptDraft, keptSignature, type Signature } from '@/lib/keep';
 import { defaultLook, type LetterLook } from '@/theme/letterLook';
 
 /** When it can be opened. In a couple of minutes is turned into a time at the moment it's sealed. */
@@ -72,6 +72,8 @@ type Ctx = {
   /** A new card, for someone if given. Keeps your name: it's the same person writing. */
   reset: (to?: string) => void;
   answer: (c: OpenCard) => void;
+  /** After "Delete my data": nothing of theirs stays on the phone either. */
+  forget: () => void;
 };
 
 const DraftContext = createContext<Ctx | null>(null);
@@ -105,6 +107,12 @@ export function DraftProvider({ children }: { children: ReactNode }) {
       answer: (c) => {
         dropDraft();
         setDraft((d) => answerTo(c, d.senderName, signature));
+      },
+      forget: () => {
+        dropDraft();
+        forgetKept();
+        setSignature(null);
+        setDraft(blank('', null));
       },
     }),
     [draft, started, signature],

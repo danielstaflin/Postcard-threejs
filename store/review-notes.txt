@@ -1,5 +1,5 @@
 WHAT POSTLING IS
-A way to send a photo card as a slow, sealed letter to someone you know. You write it, seal it with wax and a dove carries it. It opens when it lands. The app is free and sells nothing. There is no sign-in and no account.
+A way to send a handmade card as a slow, sealed letter to someone you know. You write on it, seal it with wax and a dove carries it. It opens when it lands. The app is free and sells nothing. There is no sign-in and no account.
 
 TO TRY RECEIVING
 Open one of these test letter links on the iPhone. They have already landed. Each link belongs to the first phone that opens it, so please take the next one on another device:
@@ -7,19 +7,22 @@ TEST_LINKS
 Pull the flap, crack the seal, pull the card out and turn it over.
 
 TO TRY SENDING
-Tap Write a card, add a front photo, tap Next twice, choose "In 2 minutes" and tap Seal it. Press and hold the wax to seal; the dove takes the letter. You get a link to send in any app, and you can send it to yourself. Until it lands it stays sealed.
+Tap Write a card, choose a front photo and tap Turn it over. Write who it is for, then use Pen, Words, Photo, Paper or Voice. Tap Now the envelope, choose "In 2 minutes" or "Right away" under When to open it, and tap Put the card in and seal it. Slide the card in, then press and hold the wax; the dove takes the letter. You get a link to send in any app, and you can send it to yourself. Until it lands it stays sealed.
 
 SAFETY
-A letter can only be opened by the person it was sent to. Report and block are at the bottom of a received letter. Letters with words we don't allow can't be sent.
+A letter can only be opened by the person it was sent to. Report and block are under More on a received letter. Letters with words we don't allow can't be sent.
+
+OTHERS SIGNING
+"Let others sign it first" gives a link to a web page where invited people write a line with a finger. The sender sees every line before it goes on the card. Names are checked against the same word list.
 
 YOUR DATA
-About and privacy on the home screen has the privacy policy, terms, help and "Delete my data", which removes every letter you have sent, with its photos, and your name.
+About on the home screen has the privacy policy, terms, help and "Delete my data", which removes every letter you have sent, with its photos, videos and voices, and your name.
 
 OUTSIDE SERVICES
-Convex stores the letters and photos. Apple's and Expo's push services tell you when a letter lands. No AI, no ads, no tracking.
+Convex stores the letters, photos, videos and voices, in the EU. Apple's and Expo's push services tell you when a letter lands. No AI, no ads, no tracking.
 
 PERMISSIONS
-Photos and camera: only when you add a picture or video. Notifications: when a letter lands.
+Photos and camera: only when you add a picture or video. Microphone: only under Voice, while you hold the seal to record. Notifications: when a letter lands.
 
 VIDEO
 VIDEO_LINK shows, on a real iPhone, a card being written and sealed, the dove leaving, the letter opening on a second iPhone, and Report, Block and "Delete my data".

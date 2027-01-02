@@ -7,7 +7,7 @@ import { mutation, query, type QueryCtx } from './_generated/server';
 import { BLOCKED_MESSAGE, hasBlockedWord } from './wordFilter';
 import { accessCards, byCode, claimCard, contentsOf, isRecipient, MAX_VIDEO_BYTES, MAX_VIDEOS, mayRead, redeemPass, releaseCard, sealedView, videosOf, voicesOf, type Contents } from './letter';
 import { ensureMe, findMe } from './me';
-import { vBlock, vHand, vImage, vLook, vVideo } from './schema';
+import { vBlock, vHand, vImage, vLook } from './schema';
 
 const CODE_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789'; // no 0/o, 1/l
 const CODE_LENGTH = 8;

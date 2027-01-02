@@ -9,16 +9,18 @@ import { Logo } from '@/components/Logo';
 import { TopBar } from '@/components/TopBar';
 import { config } from '@/config';
 import { service } from '@/data';
+import { useDraft } from '@/state/draft';
 import { colors, fonts } from '@/theme/tokens';
 
 /** About Postling: privacy, help, and deleting your data. */
 export default function About() {
   const [busy, setBusy] = useState(false);
+  const { forget } = useDraft();
 
   const deleteAll = () =>
     Alert.alert(
       'Delete your data?',
-      'This removes every letter you’ve sent, with its photos and videos, and your name. Letters still in the air won’t land. This can’t be undone.',
+      'This removes every letter you’ve sent, with its photos, videos and voices, your name and your signature. Letters still in the air won’t land. This can’t be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -28,6 +30,7 @@ export default function About() {
             setBusy(true);
             try {
               await service.deleteMyData();
+              forget();
               Alert.alert('Done', 'Your letters and your name are gone from Postling.', [{ text: 'OK', onPress: () => router.replace('/') }]);
             } catch {
               Alert.alert('That didn’t go through', 'Check your connection and try again.');

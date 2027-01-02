@@ -2,12 +2,13 @@
 // videos and pictures. Time is stepped by hand, so every run gives the same
 // frames however slow the computer is. Needs Playwright with Chromium.
 //
-//   node scripts/store/capture-scene.mjs <shot> <width> <height> <outDir> [--fps 30] [--scale 2] [--from 0] [--to 99] [--every 1] [--fov 40] [--clean]
+//   node scripts/store/capture-scene.mjs <shot> <width> <height> <outDir> [--fps 30] [--scale 2] [--from 0] [--to 99] [--every 1] [--fov 40] [--clean] [--film]
 //
 // <shot> is send, open or fly. width and height are CSS pixels; the pictures are
 // `scale` times larger. --fov is the lens: a
 // smaller number comes closer. --clean hides the app's own hints and buttons.
-import { createReadStream, existsSync, mkdirSync } from 'node:fs';
+// --film shows the card that's made in the film; otherwise it's the fuller one in card.json.
+import { createReadStream, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, normalize } from 'node:path';
@@ -25,11 +26,11 @@ const fps = opt('fps', 30), scale = opt('scale', 2), from = opt('from', 0), to =
 if (!['send', 'open', 'fly'].includes(shot) || !out) throw new Error('usage: capture-scene.mjs send|open|fly <width> <height> <outDir>');
 mkdirSync(out, { recursive: true });
 
-// The scene, and the app's own fonts in place of Google's.
+// The scene, and the sample pictures on the card.
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const server = createServer((q, r) => {
   const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname));
-  const f = p.startsWith('/fonts/') ? join(root, 'web/letter', p) : join(root, 'public/scene', p);
+  const f = p.startsWith('/sample/') ? join(root, 'assets', p) : join(root, 'public/scene', p);
   if (!existsSync(f)) return r.writeHead(404).end();
   r.writeHead(200, { 'content-type': types[extname(f)] ?? 'application/octet-stream' });
   createReadStream(f).pipe(r);
@@ -40,13 +41,6 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: +W, height: +H }, deviceScaleFactor: scale });
 page.on('pageerror', (e) => console.error('page:', e.message));
-await page.route(/fonts\.googleapis\.com/, (r) => {
-  const face = (f, w, file) => `@font-face{font-family:'${f}';font-weight:${w};src:url(${base}/fonts/${file}) format('woff2')}`;
-  return r.fulfill({
-    contentType: 'text/css',
-    body: face('Young Serif', 400, 'YoungSerif_400Regular.woff2') + face('Figtree', 400, 'Figtree_400Regular.woff2') + face('Figtree', 500, 'Figtree_500Medium.woff2') + face('Figtree', 600, 'Figtree_600SemiBold.woff2') + face('Figtree', 700, 'Figtree_700Bold.woff2'),
-  });
-});
 await page.route(/index\.html/, async (r) => {
   const res = await r.fetch();
   // the phone caps the scene's sharpness; a picture for the store shouldn't
@@ -55,14 +49,12 @@ await page.route(/index\.html/, async (r) => {
 await page.goto(`${base}/index.html?embed&shot`);
 await page.waitForFunction(() => window.__P);
 
-// The same letter as in the screenshots.
+// The same card in every shot. Colours are those of src/theme/letterLook.ts.
+const { front, look, hand, ...names } = JSON.parse(readFileSync(join(root, 'scripts/store', process.argv.includes('--film') ? 'card-film.json' : 'card.json'), 'utf8'));
 const card = {
-  from: 'Daniel', to: 'Grandma', src: 'img/front.jpg', backSrc: 'img/jam.jpg', count: 3, line: '',
-  msg: 'Found this in the drawer today. Remember the jam?', when: 'tomorrow at 08:00', sealTime: '08:00',
-  look: {
-    env: '#5C6E3F', ink: '#F1EEE4', seal: '#E0A526', wax: '#A9680C', mark: 'dove', pattern: 'dots',
-    markPath: 'M2.5 14.5c2.6.3 4.6-.4 6.4-2.3 1.4-1.6 2.6-3.9 5.1-4.4 1.2-.2 2.2.1 3 .8l3.5-.9-2.1 2.6c.3 4.8-3.3 9.2-9.5 9.2-2.3 0-4.2-.7-5.6-1.9l2.6-.6c-1.4-.5-2.6-1.3-3.4-2.5z',
-  },
+  ...names, src: front.uri, backSrc: '', count: 2, line: '', msg: '', when: 'tomorrow at 08:00', sealTime: '08:00', postmark: ['2 JAN', '2027'],
+  look: { env: '#B5532F', ink: '#FFF3E6', seal: '#E0A526', wax: '#A9680C', mark: look.sealMark, markPath: '', pattern: look.pattern },
+  hand, cardLook: look, rule: 'Then nobody opens it until it lands', land: 'Grandma can open it tomorrow at 08:00',
 };
 await page.evaluate((c) => window.__P.applyCard(c), card);
 await page.evaluate(({ shot, clean, fov }) => {
@@ -128,7 +120,7 @@ for (let i = 0, t = 0; t < Math.min(to, 60); i++, t = i * dt) {
   if (p !== phase) { console.log(t.toFixed(2), p); phase = p; since = t; }
   const m = moves[phase];
   if (m && !acted.has(phase) && t - since >= m[0]) { acted.add(phase); await page.evaluate(m[1]); if (phase === 'flip') done = t; }
-  if (shot === 'send' && acted.has('seal') && phase === 'busy' && !sealed) {
+  if (shot === 'send' && acted.has('seal') && (phase === 'busy' || phase === 'sealed') && !sealed) {
     const b = await page.$('#acts .btn');
     if (b) { sealed = t; }
   }
