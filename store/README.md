@@ -10,7 +10,7 @@ Nothing here is submitted.
 3. **A video from a real iPhone** goes where the notes say `VIDEO_LINK`. Apple asks for one when something needs a microphone, a camera or a second phone.
 4. **The build.** The screenshots and the notes describe the handmade cards, so they belong with a build that has them, and with the backend deployed first.
 
-The sample photos are from Pexels, under the [Pexels License](https://www.pexels.com/license/): boots and front by Atlantic Ambience ([12932484](https://www.pexels.com/photo/two-people-in-rubber-boots-12932484/)), jam ([16115339](https://www.pexels.com/photo/jar-of-strawberry-jam-on-yellowed-pages-torn-from-a-book-16115339/)), and the family drawing, lifted off its paper by the app's own code ([8524997](https://www.pexels.com/photo/close-up-of-a-child-s-drawing-of-a-family-on-paper-8524997/)).
+The sample photos are from Pexels, under the [Pexels License](https://www.pexels.com/license/): boots and front by Yan Krukau ([5792942](https://www.pexels.com/photo/person-in-red-jacket-and-blue-denim-jeans-wearing-red-boots-standing-on-water-5792942/)), jam ([16115339](https://www.pexels.com/photo/jar-of-strawberry-jam-on-yellowed-pages-torn-from-a-book-16115339/)), and the family drawing, lifted off its paper by the app's own code ([8524997](https://www.pexels.com/photo/close-up-of-a-child-s-drawing-of-a-family-on-paper-8524997/)).
 
 ## App Privacy answers
 
