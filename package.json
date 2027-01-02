@@ -69,6 +69,7 @@
     "scene:build": "node scripts/build-scene.mjs",
     "letter:build": "node scripts/build-letter-page.mjs",
     "home:film": "node scripts/upload-home-film.mjs",
+    "metrics:build": "node scripts/build-metrics.mjs",
     "licences:build": "node scripts/build-licences.mjs",
     "convex:deploy": "npm run letter:build && convex deploy",
     "e2e:convex": "node scripts/e2e-convex.mjs",

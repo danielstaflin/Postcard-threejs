@@ -3,6 +3,7 @@ import { httpRouter } from 'convex/server';
 import { home } from './home';
 import * as letterPage from './letterPage';
 import { privacy, support, terms } from './pages';
+import * as signPage from './signPage';
 
 const http = httpRouter();
 
@@ -14,6 +15,10 @@ http.route({ pathPrefix: '/c/', method: 'GET', handler: letterPage.get });
 http.route({ pathPrefix: '/c/', method: 'POST', handler: letterPage.post });
 http.route({ pathPrefix: '/w/', method: 'GET', handler: letterPage.asset });
 http.route({ path: '/sw.js', method: 'GET', handler: letterPage.serviceWorker });
+
+// A card going round to be signed: see convex/signing.ts.
+http.route({ pathPrefix: '/sign/', method: 'GET', handler: signPage.get });
+http.route({ pathPrefix: '/sign/', method: 'POST', handler: signPage.post });
 
 // The privacy policy and help page the App Store listing links to.
 http.route({ path: '/privacy', method: 'GET', handler: privacy });

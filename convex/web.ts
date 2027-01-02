@@ -1,7 +1,7 @@
 import { v } from 'convex/values';
 
 import { internalMutation, internalQuery, type QueryCtx } from './_generated/server';
-import { byCode, claimCard, isRecipient, redeemPass, reportCard, sealedView } from './letter';
+import { byCode, claimCard, contentsOf, isRecipient, redeemPass, reportCard, sealedView } from './letter';
 import { ensureMe, findMe } from './me';
 
 /**
@@ -21,7 +21,7 @@ export const view = internalQuery({
   handler: async (ctx, { code, key }) => {
     const { c, yours } = await find(ctx, code, key);
     if (!c) return null;
-    const { senderName, recipientLabel, look, sentAt, arrivesAt, arrived } = sealedView(c);
+    const { senderName, recipientLabel, look, sentAt, arrivesAt, arrived, openWhen } = sealedView(c, undefined, yours);
     return {
       code: c.code,
       senderName,
@@ -30,6 +30,7 @@ export const view = internalQuery({
       sentAt,
       arrivesAt,
       arrived,
+      openWhen: openWhen ?? null,
       who: yours ? ('yours' as const) : c.recipientId ? ('other' as const) : ('new' as const),
       opened: yours && !!c.openedAt,
     };
@@ -51,7 +52,7 @@ export const letter = internalQuery({
   handler: async (ctx, { code, key }) => {
     const { c, yours } = await find(ctx, code, key);
     if (!c || !yours || !c.arrived) return null;
-    return { front: c.front, story: c.story, heartedAt: c.heartedAt ?? null };
+    return { ...(await contentsOf(ctx, c)), heartedAt: c.heartedAt ?? null };
   },
 });
 

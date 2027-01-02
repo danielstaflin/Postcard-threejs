@@ -1,8 +1,8 @@
 import { ConvexError, v } from 'convex/values';
 
-import type { Doc, Id } from './_generated/dataModel';
-import { internalMutation, internalQuery, type MutationCtx } from './_generated/server';
-import { byCode, imagesOf, videosOf } from './letter';
+import type { Id } from './_generated/dataModel';
+import { internalMutation, internalQuery } from './_generated/server';
+import { byCode, deleteCard } from './letter';
 
 /**
  * Acting on reports (App Review guideline 1.2: remove the content and the
@@ -12,14 +12,6 @@ import { byCode, imagesOf, videosOf } from './letter';
  *   moderation:banSender          { code } takes down every letter that sender sent and stops them sending more
  *   moderation:dismissReport      { code } closes the reports on a letter you looked at and kept
  */
-
-async function removeCard(ctx: MutationCtx, c: Doc<'cards'>) {
-  if (c.deliveryJob && !c.arrived) await ctx.scheduler.cancel(c.deliveryJob);
-  for (const f of [...imagesOf(c), ...videosOf(c)]) await ctx.storage.delete(f.storageId).catch(() => {});
-  for (const r of await ctx.db.query('reports').withIndex('by_card', (q) => q.eq('cardId', c._id)).collect()) await ctx.db.delete('reports', r._id);
-  for (const a of await ctx.db.query('cardAccess').withIndex('by_card', (q) => q.eq('cardId', c._id)).collect()) await ctx.db.delete('cardAccess', a._id);
-  await ctx.db.delete('cards', c._id);
-}
 
 export const reports = internalQuery({
   args: {},
@@ -34,7 +26,7 @@ export const removeLetter = internalMutation({
   handler: async (ctx, { code }) => {
     const c = await byCode(ctx, code);
     if (!c) throw new ConvexError('No letter with that code');
-    await removeCard(ctx, c);
+    await deleteCard(ctx, c);
   },
 });
 
@@ -44,7 +36,7 @@ export const banSender = internalMutation({
     const c = await byCode(ctx, code);
     if (!c) throw new ConvexError('No letter with that code');
     const senderId: Id<'users'> = c.senderId;
-    for (const s of await ctx.db.query('cards').withIndex('by_sender', (q) => q.eq('senderId', senderId)).collect()) await removeCard(ctx, s);
+    for (const s of await ctx.db.query('cards').withIndex('by_sender', (q) => q.eq('senderId', senderId)).collect()) await deleteCard(ctx, s);
     await ctx.db.patch('users', senderId, { banned: true });
     return { removed: true };
   },

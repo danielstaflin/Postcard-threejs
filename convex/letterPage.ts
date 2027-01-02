@@ -1,7 +1,8 @@
+import { mapFiles } from '../src/hand/model';
 import { internal } from './_generated/api';
 import { httpAction, type ActionCtx } from './_generated/server';
 import { appStoreUrl } from './home';
-import { imagesOf, videosOf } from './letter';
+import { imagesOf, videosOf, voicesOf } from './letter';
 import { assetVersion, assets } from './letterAssets.generated';
 
 /**
@@ -61,6 +62,8 @@ export const get = httpAction(async (ctx, req) => {
       return photo(ctx, req, code, key, which);
     case 'video':
       return video(ctx, req, code, key, which);
+    case 'voice':
+      return voice(ctx, code, key, which);
     case 'landing.ics':
       return calendar(ctx, req, code, key);
     default:
@@ -157,7 +160,7 @@ function page(req: Request, view: View | null, key: string | null) {
   });
 }
 
-/** Pictures and videos are asked for by number, in reading order, never by file address. */
+/** Pictures, videos and voices are asked for by number, in reading order, never by file address. */
 async function letter(ctx: ActionCtx, code: string, key: string | null) {
   const l = await ctx.runQuery(internal.web.letter, { code, key });
   if (!l) return gone();
@@ -171,7 +174,17 @@ async function letter(ctx: ActionCtx, code: string, key: string | null) {
     if (b.kind === 'video') return { kind: b.kind, video: { uri: `/c/${code}/video/${m++}`, poster: src(b.video.poster), seconds: b.video.seconds } };
     return { kind: b.kind, image: src(b.image) };
   });
-  return json({ front, story, heartedAt: l.heartedAt });
+  let k = 0;
+  // The files are taken in the same order as imagesOf, videosOf and voicesOf count them.
+  const hand =
+    l.outside && l.back
+      ? await mapFiles({ ...l.outside, h: l.back.h, items: l.back.items, ink: l.back.ink }, {
+          image: src,
+          video: (f) => ({ uri: `/c/${code}/video/${m++}`, poster: src(f.poster), seconds: f.seconds }),
+          audio: () => `/c/${code}/voice/${k++}`,
+        })
+      : null;
+  return json({ front, story, hand, heartedAt: l.heartedAt });
 }
 
 async function photo(ctx: ActionCtx, req: Request, code: string, key: string | null, which: string) {
@@ -212,6 +225,14 @@ async function video(ctx: ActionCtx, req: Request, code: string, key: string | n
   return new Response(blob, {
     headers: { ...PAGE_HEADERS, 'content-type': type, 'content-disposition': `attachment; filename="postling-${code}-video-${which}.${ext}"` },
   });
+}
+
+/** A voice plays from file storage too, for the same reason. */
+async function voice(ctx: ActionCtx, code: string, key: string | null, which: string) {
+  const l = await ctx.runQuery(internal.web.letter, { code, key });
+  const id = l && /^\d$/.test(which) ? voicesOf(l)[Number(which)] : undefined;
+  const url = id && (await ctx.storage.getUrl(id));
+  return url ? new Response(null, { status: 302, headers: { ...PAGE_HEADERS, location: url } }) : gone();
 }
 
 /** A calendar entry at the moment it lands, with an alert and the private link: works on any phone without notifications. */

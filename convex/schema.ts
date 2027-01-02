@@ -19,6 +19,54 @@ export const vBlock = v.union(
   v.object({ kind: v.literal('video'), video: vVideo }),
 );
 
+/** A line of pen, as src/hand/model.ts describes it. */
+export const vLine = v.object({ c: v.number(), d: v.string(), hex: v.optional(v.string()) });
+
+const vPlace = {
+  x: v.number(),
+  y: v.number(),
+  w: v.number(),
+  w0: v.number(),
+  r: v.number(),
+  z: v.number(),
+  ink: v.optional(v.array(vLine)),
+  lock: v.optional(v.boolean()),
+};
+const vHex = v.optional(v.string());
+
+/** One thing on a handmade card. The same shapes as HandItem in src/hand/model.ts, with file ids for its files. */
+export const vItem = v.union(
+  v.object({ kind: v.literal('photo'), ...vPlace, image: vImage }),
+  v.object({ kind: v.literal('drawing'), ...vPlace, image: vImage }),
+  v.object({ kind: v.literal('video'), ...vPlace, video: vVideo }),
+  v.object({ kind: v.literal('words'), ...vPlace, text: v.string(), size: v.number(), type: v.string(), crossed: v.array(v.number()), hex: vHex }),
+  v.object({ kind: v.literal('writing'), ...vPlace, image: vImage, hex: vHex }),
+  v.object({
+    kind: v.literal('voice'),
+    ...vPlace,
+    audio: v.id('_storage'),
+    seconds: v.number(),
+    wave: v.array(v.number()),
+    hex: vHex,
+    wax: v.optional(v.object({ seal: v.string(), mark: v.string(), initial: v.string() })),
+  }),
+  v.object({ kind: v.literal('sign'), ...vPlace, paths: v.array(v.string()), box: v.array(v.number()), hex: vHex, by: v.optional(v.string()) }),
+);
+
+/** What's written on the envelope of a handmade card: pen, a stamp, the postmark and "open when...". */
+export const vOutside = v.object({
+  addr: v.array(vLine),
+  ps: v.array(vLine),
+  stamp: v.optional(vImage),
+  place: v.optional(v.string()),
+  weather: v.optional(v.string()),
+  openWhen: v.optional(v.string()),
+  reply: v.optional(v.boolean()),
+});
+
+/** A whole handmade card, as the app sends it. */
+export const vHand = v.object({ h: v.number(), items: v.array(vItem), ink: v.array(vLine), ...vOutside.fields });
+
 /** The sender's choices from the Ochre & rust sets (keys of src/theme/letterLook.ts). */
 export const vLook = v.object({
   envelope: v.string(),
@@ -55,7 +103,9 @@ export default defineSchema({
     recipientPass: v.optional(v.string()),
     look: vLook,
     front: vImage,
+    /** Cards from before handmade cards. A handmade one has an empty story, an `outside`, and its back in `backs`. */
     story: v.array(vBlock),
+    outside: v.optional(vOutside),
     sentAt: v.number(),
     arrivesAt: v.number(),
     /** Flipped by the scheduled delivery at arrivesAt. Content is readable by the recipient only after this. */
@@ -70,6 +120,31 @@ export default defineSchema({
     .index('by_code', ['code'])
     .index('by_sender', ['senderId'])
     .index('by_recipient', ['recipientId']),
+
+  /** The back of a handmade card. Apart from `cards`, so a shelf of two hundred doesn't read all their ink. */
+  backs: defineTable({
+    cardId: v.id('cards'),
+    h: v.number(),
+    items: v.array(vItem),
+    ink: v.array(vLine),
+  }).index('by_card', ['cardId']),
+
+  /** A card going round to be signed before it's sealed. Gone when it's sent, or after a week. */
+  signRounds: defineTable({
+    code: v.string(),
+    ownerId: v.id('users'),
+    from: v.string(),
+    to: v.string(),
+    paper: v.string(),
+    expiresAt: v.number(),
+  })
+    .index('by_code', ['code'])
+    .index('by_owner', ['ownerId']),
+  signatures: defineTable({
+    roundId: v.id('signRounds'),
+    name: v.string(),
+    lines: v.array(vLine),
+  }).index('by_round', ['roundId']),
 
   /** A recipient flagged a letter. Read these in the Convex dashboard and act within a day. */
   reports: defineTable({
