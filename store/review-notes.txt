@@ -4,10 +4,10 @@ A way to send a handmade card as a slow, sealed letter to someone you know. You 
 TO TRY RECEIVING
 Open one of these test letter links on the iPhone. They have already landed. Each link belongs to the first phone that opens it, so please take the next one on another device:
 TEST_LINKS
-Pull the flap, crack the seal, pull the card out and turn it over.
+Pull the flap down until the seal cracks, pull the card out and turn it over. Everything follows your finger.
 
 TO TRY SENDING
-Tap Write a card, choose a front photo and tap Turn it over. Write who it is for, then use Pen, Words, Photo, Paper or Voice. Tap Now the envelope, choose "In 2 minutes" or "Right away" under When to open it, and tap Put the card in and seal it. Slide the card in, then press and hold the wax; the dove takes the letter. You get a link to send in any app, and you can send it to yourself. Until it lands it stays sealed.
+Tap Write a card, choose a front photo and tap Turn it over. Write who it is for, then use Pen, Words, Photo, Paper or Voice. Tap Now the envelope, choose "In 2 minutes" or "Right away" under When to open it, and tap Put the card in and seal it. Drag the card in, drag the flap shut, then press and hold the wax; the dove takes the letter. You get a link to send in any app, and you can send it to yourself. Until it lands it stays sealed.
 
 SAFETY
 A letter can only be opened by the person it was sent to. Report and block are under More on a received letter. Letters with words we don't allow can't be sent.

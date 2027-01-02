@@ -419,6 +419,7 @@ function buildEnvelope(){
  // molten blob shown while the stamp presses
  const blob=new T.Mesh(new T.SphereGeometry(.16,40,24),new T.MeshStandardMaterial({color:0xC98417,roughness:.18,emissive:0x6a2a00,emissiveIntensity:.35}));
  blob.scale.set(.001,.001,.001);blob.position.set(0,H/2+sealY,Z.hinge+Z.off+.004);inner.add(blob);
+ const tipO=new T.Object3D();tipO.position.set(0,-FH+.1,0);off.add(tipO); // where a finger takes the flap
  const grab=new T.Object3D();grab.name='grab';grab.position.set(0,-H/2+.01,.02);inner.add(grab);
  shad(outer);
  // a P.S. is one drawing over the pocket and the flap, so it folds away with the flap
@@ -432,7 +433,7 @@ function buildEnvelope(){
   new T.MeshPhysicalMaterial({map:cardFront(),roughness:.55,clearcoat:.08,clearcoatRoughness:.5}),new T.MeshStandardMaterial({map:cardBack(),roughness:.85})];
  const cb=new T.Mesh(new T.BoxGeometry(CW,CH,Z.cardT),cm);cb.castShadow=true;cb.receiveShadow=false;card.add(cb);
  card.position.set(0,0,Z.card);card.rotation.z=PI;inner.add(card);
- return{ZIG,mats:[mR,mRL,mRD],backU,outer,inner,flap,off,sA,sB,blob,pocket,sealY,grab,setFlap(a){flap.rotation.x=a;off.position.z=Z.off*clamp(1+a/PI,0,1);sA.visible=a>-PI*.6}}}
+ return{tip:tipO,ZIG,mats:[mR,mRL,mRD],backU,outer,inner,flap,off,sA,sB,blob,pocket,sealY,grab,setFlap(a){flap.rotation.x=a;off.position.z=Z.off*clamp(1+a/PI,0,1);sA.visible=a>-PI*.6}}}
 
 /* ---------- stamp tool ---------- */
 function buildStamp(){const g=new T.Group();
@@ -690,13 +691,17 @@ async function startSend(){mode='send';setSeg();scene=S1;resetTable();
  env.setFlap(-PI);setCardY(OUT_Y);
  camGoal(new T.Vector3(0,0,.55),1.02,1.12);stepRig(0,true);
  await fade(0,.7);
- phase='slide';tip('Slide your card in','Drag it up into the envelope');hint(card,'drag',0,-110);help('Slide it in',()=>{if(phase==='slide'){dragGoal=null;cardIn()}})}
+ phase='slide';tip('Slide your card in','Drag it up into the envelope');hint(card,'drag',0,-110);help('Slide it in',()=>{if(phase==='slide'){snd('slide');cardIn()}})}
 
-async function cardIn(){phase='busy';acts([]);hint(null);tip();snd('slide');buzz(6);const y0=card.position.y;
- await tween(.32,p=>setCardY(lerp(y0,0,p)),E.out5);
+/* `all` plays the flap too, for films and pictures; by hand, closing it is a step of its own */
+async function cardIn(all){phase='busy';dragGoal=null;acts([]);hint(null);tip();if(all)snd('slide');buzz(6);const y0=card.position.y;
+ await tween(all?.32:.08+.24*y0/OUT_Y,p=>setCardY(lerp(y0,0,p)),all?E.out5:E.out);
  snd('tick',.8);
+ if(all)return foldDone(true);
+ phase='fold';flapU=1;tip('Close the flap','Fold it up over the card');hint(env.tip,'drag',0,-110);help('Close it',()=>{if(phase==='fold')foldDone()})}
+async function foldDone(all){phase='busy';flapGoal=null;acts([]);hint(null);tip();const a0=env.flap.rotation.x;
  // flap swings over and lands with a little bounce
- await tween(.62,p=>env.setFlap(lerp(-PI,0,p)),E.bounce);
+ await tween(all?.62:.2+.42*-a0/PI,p=>env.setFlap(lerp(a0,0,p)),E.bounce);
  snd('paper');buzz([8,40,6]);punch(.03,.012);
  camGoal(new T.Vector3(0,0,.05),1.18,.78);
  await wait(.25);phase='seal';tip('Press the wax and hold',STORY.rule||'Then nobody opens it until it lands');hint(env.sB,'hold');help('Press the seal',()=>{if(phase==='seal'){pressing=true;stamp.visible=true;hum(true,0);buzz(5)}})}
@@ -824,10 +829,11 @@ async function arriveTable(){await fade(1,.35);scene=S1;phase='busy';
  st.rate=0;await tween(.3,p=>{st.spread=1-p;st.amp=lerp(.9,0,p)});st.look=1;snd('coo',.8);
  camGoal(new T.Vector3(0,0,.12),1.12,.82,0,2.4);
  await wait(.3);ready()}
-let holdP=0,holding=false;
-function ready(){fast(false);holdP=0;holding=false;phase='flap';tip('Hold until it breaks',STORY.from+' sealed this for you');hint(env.sB,'hold');help('Break the seal',()=>{if(phase==='flap')crack()})}
+let holdP=0,holding=false,strain=0;
+function ready(){fast(false);holdP=0;holding=false;phase='flap';tip('Pull the flap open',STORY.from+' sealed this for you');hint(env.sA,'drag',0,90);help('Break the seal',()=>{if(phase==='flap')crack()})}
 
-async function crack(){phase='busy';holding=false;ring(null);hum(false);acts([]);hint(null);tip();
+/* the wax breaks. With the flap in your hand it stays there; otherwise it flies open by itself */
+async function crack(inHand){phase='busy';holding=false;ring(null);hum(false);acts([]);hint(null);tip();
  const at=sealWorld(),a0=env.flap.rotation.x;
  // the snap: a sharp crack, a jolt, chips of wax, a flash of light along the break
  snd('crack');snd('crack',.7);snd('thump',.45);buzz([30,18,45]);punch(.08,.05);
@@ -837,18 +843,23 @@ async function crack(){phase='busy';holding=false;ring(null);hum(false);acts([])
  const p0=env.sB.userData.p0;
  tween(.7,p=>{const k=Math.sin(p*PI*2.4)*Math.exp(-p*4.5);env.sB.position.z=p0.z+Math.max(0,k)*.06;env.sB.rotation.x=k*.45;env.sB.rotation.y=-k*.25},E.lin).then(()=>{env.sB.position.copy(p0);env.sB.rotation.set(0,0,0);snd('tick',.4)});
  tween(.9,p=>{env.sA.rotation.z=Math.sin(p*PI*3)*Math.exp(-p*4)*.35},E.lin).then(()=>env.sA.rotation.z=0);
+ if(inHand){flapU=-Math.cos(a0);flapGoal=-.35;phase='unfold';camGoal(new T.Vector3(0,0,.45),1.08,.9);return}
  await tween(.16,p=>env.setFlap(lerp(a0,-1.35,E.out(p))),E.lin);
  snd('paper',.55);
  await tween(.62,p=>env.setFlap(lerp(-1.35,-PI,p)),E.bounce);
- buzz(8);
+ flapOpen()}
+const openFlap=()=>{if(phase==='unfold')unfoldDone()};
+async function unfoldDone(){phase='busy';flapGoal=null;acts([]);hint(null);tip();snd('paper',.55);const a0=env.flap.rotation.x;
+ await tween(.15+.45*(PI+a0)/PI,p=>env.setFlap(lerp(a0,-PI,p)),E.bounce);flapOpen()}
+async function flapOpen(){buzz(8);
  camGoal(new T.Vector3(0,0,.45),1.08,.9);
- await wait(.25);phase='pull';tip('Take the card out','Pull it toward you');hint(card,'drag',0,120);help('Take it out',()=>{if(phase==='pull'){dragGoal=null;cardOut()}})}
+ await wait(.25);phase='pull';tip('Take the card out','Pull it toward you');hint(card,'drag',0,120);help('Take it out',()=>{if(phase==='pull')cardOut(true)})}
 
 function cardPose(){const f=Math.tan(cam.fov*PI/360);const d=Math.max(CW/(.86*2*f*cam.aspect),CH/(.55*2*f));
  const dir=new T.Vector3();cam.getWorldDirection(dir);const up=new T.Vector3(0,1,0).applyQuaternion(cam.quaternion);
  return{pos:cam.position.clone().addScaledVector(dir,d).addScaledVector(up,d*f*.12),q:cam.quaternion.clone()}}
 
-async function cardOut(){phase='busy';acts([]);hint(null);tip();snd('slide');buzz(8);
+async function cardOut(all){phase='busy';dragGoal=null;acts([]);hint(null);tip();if(all)snd('slide');buzz(8);
  birdAway();
  const y0=card.position.y;await tween(.25,p=>setCardY(lerp(y0,OUT_Y+.1,p)),E.out5);
  S1.attach(card);const p0=card.position.clone(),q0=card.quaternion.clone();
@@ -878,21 +889,31 @@ async function expandBack(){if(phase!=='flip')return;if(HAND)$('fade').style.bac
  card.position.set(0,0,0);phase='story';if(EMBED){toHost({type:'postcard-scene',ev:'story'});$('story').classList.remove('on')}}
 function closeStory(){$('story').classList.remove('on');$('story').setAttribute('aria-hidden','true');if(phase==='story'){phase='flip';flipTo(0)}}
 /* ---------- interactions ---------- */
-let dragGoal=null;
-function onDown(e){
+/* Card and flap go where the finger goes, and stay where it leaves them. Where there isn't room on the screen for the whole way, they move a little faster than the finger. */
+let dragGoal=null,flapU=1,flapGoal=null; // flapU: how far the tip of the flap has come, -1 closed, 1 open
+const flapAngle=u=>-Math.acos(clamp(-u,-1,1));
+function reach(e,way,dist){const w=drag.w0,end=tableHit({clientX:e.clientX,clientY:innerHeight*(way>0?.93:.12)});return w&&end?clamp(dist/Math.max(.05,(end.z-w.z)*way),1.05,2.6):1.05}
+function onDown(e){$('hint').style.opacity=0;drag.lx=e.clientX;drag.ly=e.clientY;
  if(phase==='seal'){pressing=true;stamp.visible=true;hum(true,0);buzz(5)}
- if(phase==='slide'||phase==='pull'){drag.cy=card.position.y;dragGoal=card.position.y}
- if(phase==='flap'){holding=true;buzz(5)}
+ if(phase==='slide'){dragGoal=card.position.y;drag.g=reach(e,-1,dragGoal);snd('slide',.5)}
+ if(phase==='pull'){dragGoal=card.position.y;drag.g=reach(e,1,OUT_Y-dragGoal);snd('slide',.5)}
+ if(phase==='fold'){flapGoal=flapU;drag.g=reach(e,-1,FH*(flapU+1));snd('paper',.3)}
+ if(phase==='unfold'){flapGoal=flapU;drag.g=reach(e,1,FH*(1-flapU))}
+ if(phase==='flap'){holding=true;strain=.1;drag.g=reach(e,1,FH*2.2);buzz(5)}
  if(phase==='ps'){const w=tableHit(e);if(w&&psLines.reduce((n,l)=>n+l.d.length,0)<PS_MAX){drag.p=[psAt(w)];psNow={c:0,d:psLine(drag.p)};psDraw()}}
  if(phase==='flip'){drag.f0=flipA;flipV=0}}
-function onMove(e){const w=tableHit(e);
- if(phase==='slide'&&w&&drag.w0){dragGoal=clamp(drag.cy+(w.z-drag.w0.z)*1.1,0,OUT_Y+.3);if(dragGoal<OUT_Y*.62){dragGoal=null;cardIn()}}
- if(phase==='pull'&&w&&drag.w0){dragGoal=clamp(drag.cy+(w.z-drag.w0.z)*1.1,0,OUT_Y+.4);if(dragGoal>OUT_Y*.55){dragGoal=null;cardOut()}}
+function onMove(e){const w=tableHit(e),l=tableHit({clientX:drag.lx,clientY:drag.ly}),dz=w&&l?(w.z-l.z)*(drag.g||1.05):0;drag.lx=e.clientX;drag.ly=e.clientY;
+ if(dragGoal!=null)dragGoal=clamp(dragGoal+dz,0,OUT_Y+.15);
+ if(flapGoal!=null)flapGoal=clamp(flapGoal+dz/FH,phase==='unfold'?-.6:-1,1);
+ if(phase==='flap'&&holding)strain=clamp(strain+dz/(FH*.55),.1,1);
  if(phase==='ps'&&drag.p&&w&&drag.p.length<900){const a=psAt(w),b=drag.p[drag.p.length-1];if(Math.hypot(a[0]-b[0],a[1]-b[1])>.35){drag.p.push(a);psNow.d=psLine(drag.p);psDraw()}}
  if(phase==='flip'){const dy=e.clientY-drag.y0,dx=e.clientX-drag.x0;if(Math.abs(dx)>Math.abs(dy))flipA=drag.f0+(dx/innerWidth)*PI*1.4}}
-function onUp(e){
- if(phase==='slide'){dragGoal=null;const y0=card.position.y;tween(.4,p=>setCardY(lerp(y0,OUT_Y,p)),E.back)}
- if(phase==='pull'){dragGoal=null;const y0=card.position.y;tween(.35,p=>setCardY(lerp(y0,0,p)),E.out)}
+function onUp(e){$('hint').style.opacity='';
+ dragGoal=null;flapGoal=null;
+ if(phase==='slide'&&card.position.y<OUT_Y*.35)cardIn();
+ if(phase==='pull'&&card.position.y>OUT_Y*.65)cardOut();
+ if(phase==='fold'&&flapU<0)foldDone();
+ if(phase==='unfold'){if(flapU>0)unfoldDone();else{tip('Open the flap','Pull it toward you');hint(env.tip,'drag',0,110);help('Open it',openFlap)}}
  if(phase==='flap')holding=false;
  if(phase==='ps'&&psNow){psLines.push(psNow);psNow=null;psDraw();psActs()}
  if(phase==='seal'){pressing=false;hum(false)}
@@ -962,12 +983,13 @@ function frame(dt,draw=true){
    ring(pressing||pressP>0?pressP:null,env.sB);hum(pressing,pressP);
    if(pressing&&Math.random()<dt*(4+pressP*14)){snd('tick',.2+pressP*.4);buzz(3)}
    if(pressP>=1)sealDone();if(pressP===0&&!pressing)stamp.visible=false}
-  if(phase==='flap'&&(holding||holdP>0)){holdP=clamp(holdP+(holding?dt/.8:-dt/.3),0,1);const p=holdP;
-   // the wax holds the flap: it gives a little, and trembles more the longer you press
-   env.setFlap(-p*.16);env.sA.rotation.z=Math.sin(performance.now()*.09)*.05*p;env.sB.rotation.z=-env.sA.rotation.z*.6;env.sB.rotation.x=-p*.06;
-   ring(p>0?p:null,env.sB);hum(holding,p);if(Math.random()<p*.25)snd('tick',.25+p*.4);if(Math.random()<p*.1)buzz(4);if(p>.55&&Math.random()<(p-.5)*.1)burst(sealWorld().setY(.06),1,0,.25);
-   if(p>=1)crack()}
-  if(dragGoal!=null&&(phase==='slide'||phase==='pull'))setCardY(lerp(card.position.y,dragGoal,1-Math.exp(-dt*22)));
+  if(phase==='flap'&&(holding||holdP>0)){holdP=holding?lerp(holdP,strain,1-Math.exp(-dt*16)):Math.max(0,holdP-dt/.3);const p=holdP;
+   // the wax holds the flap: it gives a little, and trembles more the harder you pull
+   env.setFlap(-p*.2);env.sA.rotation.z=Math.sin(performance.now()*.09)*.05*p;env.sB.rotation.z=-env.sA.rotation.z*.6;env.sB.rotation.x=-p*.06;
+   hum(holding,p);if(Math.random()<p*.25)snd('tick',.25+p*.4);if(Math.random()<p*.1)buzz(4);if(p>.55&&Math.random()<(p-.5)*.1)burst(sealWorld().setY(.06),1,0,.25);
+   if(p>=.97)crack(true)}
+  if(dragGoal!=null&&(phase==='slide'||phase==='pull')){setCardY(lerp(card.position.y,dragGoal,1-Math.exp(-dt*22)));const y=card.position.y/OUT_Y;if(phase==='slide'&&y<.03)cardIn();else if(phase==='pull'&&y>.97)cardOut()}
+  if(flapGoal!=null&&(phase==='fold'||phase==='unfold')){flapU=lerp(flapU,flapGoal,1-Math.exp(-dt*(phase==='unfold'?14:20)));env.setFlap(flapAngle(flapU));if(phase==='fold'&&flapU<-.97)foldDone();else if(phase==='unfold'&&flapU>.97)unfoldDone()}
   stepFx(dt);
   if(dust){const P=dust.geometry.attributes.position,t=performance.now()/1000;for(let i=0;i<P.count;i++){let y=P.getY(i)+dt*.04;if(y>2.5)y=0;P.setY(i,y);P.setX(i,P.getX(i)+Math.sin(t*.3+i)*dt*.02)}P.needsUpdate=true}
   if(birdMode==='table')bird.update(dt,bird.visible?.45:0);
@@ -996,7 +1018,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!manual)fo
  resize();
  $('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);
  window.__P={applyCard,LOOK,FOLD,get wax(){return wax},frame:(d,r)=>frame(d,r),draw:()=>(fitNear(),R.render(scene,cam)),setManual:m=>manual=m,startOpen,startSend,go:async(p)=>{},get phase(){return phase},get warp(){return warp},rest:sealed,env,card,bird,rig,cam,S1,S2,
-  press:v=>{pressing=v;if(v)stamp.visible=true},flip:a=>flipA=a,cardIn,crack,cardOut,sendBird,openStory,lightbox,expandBack};
+  press:v=>{pressing=v;if(v)stamp.visible=true},flip:a=>flipA=a,cardIn:()=>cardIn(true),crack:()=>crack(),cardOut:()=>cardOut(true),sendBird,openStory,lightbox,expandBack};
  requestAnimationFrame(loop);
  if(EMBED){document.body.classList.add('embed');if(window.__POSTLING_FS)document.documentElement.style.setProperty('--fs',window.__POSTLING_FS);
   const play=d=>{if(!d||d.type!=='postcard-play')return;applyCard(d.card||{}).then(()=>{$('fade').style.background='';$('fade').style.opacity=1;fast(false);d.mode==='open'?startOpen():startSend()})};
