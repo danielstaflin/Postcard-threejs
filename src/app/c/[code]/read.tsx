@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { EnvelopeFront } from '@/components/hand/EnvelopeFront';
+import { Strokes } from '@/components/hand/HandCard';
 import { HandRead } from '@/components/hand/HandRead';
 import { LinkAgain } from '@/components/LinkAgain';
 import { PhotoViewer } from '@/components/PhotoViewer';
@@ -14,8 +15,11 @@ import { StoryScroll } from '@/components/StoryScroll';
 import { TopBar } from '@/components/TopBar';
 import { VideoViewer } from '@/components/VideoViewer';
 import { service, type Hand, type ImageRef, type OpenCard, type VideoRef } from '@/data';
+import { envelopePen } from '@/hand/layout';
+import { PS_H } from '@/hand/model';
 import { countRead } from '@/lib/keep';
 import { useStartCard } from '@/lib/startCard';
+import { envelopes } from '@/theme/letterLook';
 import { colors, fonts, minTap } from '@/theme/tokens';
 
 /** A card you've opened or sent. Handmade ones lie on the table to be turned over; older ones read as one scroll. */
@@ -97,6 +101,11 @@ function Handmade({ card, setCard, fresh, onPhoto, onVideo }: Parts & { card: Op
         <Sheet title={mine ? 'Its envelope' : 'It came in this'} onClose={() => setSheet(null)}>
           <View style={{ alignItems: 'center', paddingVertical: 14 }}>
             <EnvelopeFront look={card.look} to={card.recipientLabel} sentAt={card.sentAt} outside={card.hand} stamp={card.front} width={window.width - 64} />
+            {card.hand.ps.length > 0 && (
+              <View style={[styles.ps, { width: window.width - 64, height: ((window.width - 64) * PS_H) / 100, backgroundColor: envelopes[card.look.envelope].base }]} accessible accessibilityRole="image" accessibilityLabel="A P.S. written on the back of the envelope">
+                <Strokes lines={card.hand.ps} look={card.look} u={(window.width - 64) / 100} hex={envelopePen(card.look)} box={[0, 0, 100, PS_H]} />
+              </View>
+            )}
           </View>
         </Sheet>
       )}
@@ -179,6 +188,7 @@ const styles = StyleSheet.create({
   h1: { fontFamily: fonts.serif, fontSize: 27, lineHeight: 34, color: colors.ink, textAlign: 'center', paddingHorizontal: 20 },
   middle: { flex: 1, minHeight: 200, marginHorizontal: 20, marginVertical: 14, alignItems: 'center', justifyContent: 'center' },
   foot: { paddingHorizontal: 20, paddingBottom: 10, gap: 10 },
+  ps: { marginTop: 14, borderRadius: 5, overflow: 'hidden' },
   page: { padding: 16, gap: 20, paddingBottom: 60 },
   note: { fontFamily: fonts.ui, fontSize: 17, color: colors.mute, textAlign: 'center' },
   flag: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 16 },

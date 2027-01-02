@@ -1,4 +1,4 @@
-// Packs the letter page (web/letter), the front page (web/home) and the dove scene (public/scene) into
+// Packs the letter page (web/letter), the page others sign on (web/sign), the front page (web/home) and the dove scene (public/scene) into
 // convex/letterAssets.generated.js, which convex/letterPage.ts and convex/home.ts serve. Run
 // `npm run letter:build` after editing any of them, then deploy Convex.
 import { Buffer } from 'node:buffer';
@@ -21,19 +21,17 @@ const types = {
 const files = {};
 const add = (name, buf) => (files[name] = Buffer.from(buf));
 
-const js = await build({
-  entryPoints: [join(root, 'web/letter/main.ts')],
-  bundle: true,
-  minify: true,
-  write: false,
-  target: 'es2020',
-  alias: { '@': join(root, 'src') },
-});
-add('letter.js', js.outputFiles[0].contents);
-const css = await build({ entryPoints: [join(root, 'web/letter/letter.css')], minify: true, write: false, external: ['fonts/*'], bundle: true, target: ['safari14', 'chrome87'] });
-add('letter.css', css.outputFiles[0].contents);
+/** One page's script and styles. */
+async function page(name, script, styles) {
+  const js = await build({ entryPoints: [join(root, script)], bundle: true, minify: true, write: false, target: 'es2020', alias: { '@': join(root, 'src') } });
+  add(`${name}.js`, js.outputFiles[0].contents);
+  const css = await build({ entryPoints: [join(root, styles)], minify: true, write: false, external: ['fonts/*'], bundle: true, target: ['safari14', 'chrome87'] });
+  add(`${name}.css`, css.outputFiles[0].contents);
+}
+await page('letter', 'web/letter/main.ts', 'web/letter/letter.css');
+await page('sign', 'web/sign/main.ts', 'web/sign/sign.css');
 
-const fonts = ['YoungSerif_400Regular', 'Figtree_400Regular', 'Figtree_500Medium', 'Figtree_600SemiBold', 'Figtree_700Bold', 'Caveat_600SemiBold', 'CourierPrime_400Regular', 'Archivo_800ExtraBold', 'InstrumentSans_400Regular', 'InstrumentSans_500Medium', 'InstrumentSans_600SemiBold', 'InstrumentSans_700Bold', 'Wordmark'];
+const fonts = ['YoungSerif_400Regular', 'Figtree_600SemiBold', 'Caveat_600SemiBold', 'CourierPrime_400Regular', 'Archivo_800ExtraBold', 'InstrumentSans_400Regular', 'InstrumentSans_600SemiBold', 'Wordmark'];
 for (const f of fonts) add(`fonts/${f}.woff2`, read(`web/letter/fonts/${f}.woff2`));
 add('preview.jpg', read('web/letter/preview.jpg'));
 add('icon.png', read('web/letter/icon.png'));
