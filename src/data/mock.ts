@@ -132,7 +132,7 @@ function seed() {
       sentAt: minutesFromNow(-12 * DAY),
       arrivesAt: minutesFromNow(-12 * DAY),
       front,
-      hand: hand([photo(front, 8, 8, 74, -3), words('Your boots are still by the door. Nobody moves them.', 8, 68, 80, 5.4, -1, { type: 'serif' }), words('Grandma', 60, 98, 36, 5.4, -3, { type: 'serif' })], {
+      hand: hand([photo(front, 8, 8, 74, -3), words('Puddles aren’t the same without you. Come home soon.', 7, 68, 87, 5.2, -1, { type: 'serif' }), words('Grandma', 60, 98, 36, 5.4, -3, { type: 'serif' })], {
         place: 'Skagen',
         weather: 'quiet house',
         openWhen: 'when you miss home',
@@ -187,7 +187,7 @@ function seed() {
       front,
       opened: true,
       hearted: true,
-      hand: hand([photo(front, 7, 8, 80, -2), words('The leaves came down all at once.', 9, 74, 80, 6.6, 1), sign(names.daniel, 58, 97, 34, -4)], { place: 'Copenhagen', weather: 'first frost', stamp: front }),
+      hand: hand([photo(front, 7, 8, 80, -2), words('We didn’t go around a single puddle.', 9, 74, 80, 6.6, 1), sign(names.daniel, 58, 97, 34, -4)], { place: 'Copenhagen', weather: 'rain, no umbrella', stamp: front }),
     }),
     card({
       code: 'h4s9v',
