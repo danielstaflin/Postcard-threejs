@@ -7,7 +7,7 @@ TEST_LINKS
 Pull the flap, crack the seal, pull the card out and turn it over.
 
 TO TRY SENDING
-Tap Write a card, add a front photo, tap Next twice, choose "In 2 minutes" and tap Seal it. Press and hold the wax to seal; the dove takes the letter. You get a link to send in any app, and you can send it to yourself. Until it lands it stays sealed.
+Tap Write a card, add a front photo, tap Next twice, choose "In 2 minutes" and tap Seal it. Press and hold the wax to seal, then tap "Send it to …" and send the link in any app; you can send it to yourself. Then the dove takes the letter. Until it lands it stays sealed.
 
 SAFETY
 A letter can only be opened by the person it was sent to. Report and block are at the bottom of a received letter. Letters with words we don't allow can't be sent.

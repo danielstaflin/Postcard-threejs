@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { parseSceneEvent, type SceneCard, type SceneEvent, type SceneMode } from './protocol';
+import { parseSceneEvent, type SceneCard, type SceneCue, type SceneEvent, type SceneMode } from './protocol';
 
 type Props = {
   mode: SceneMode;
   card: SceneCard | null;
+  cue?: SceneCue | null;
   showFps?: boolean;
   onEvent?: (e: SceneEvent) => void;
 };
 
 /** On the web card page the scene runs in an iframe from the same origin. It starts loading before the card is in. */
-export function DoveScene({ mode, card, showFps, onEvent }: Props) {
+export function DoveScene({ mode, card, cue, showFps, onEvent }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const sent = useRef(false);
@@ -32,6 +33,10 @@ export function DoveScene({ mode, card, showFps, onEvent }: Props) {
     sent.current = true;
     frame.current?.contentWindow?.postMessage({ type: 'postcard-play', mode, card }, '*');
   }, [ready, card, mode]);
+
+  useEffect(() => {
+    if (cue) frame.current?.contentWindow?.postMessage({ type: 'postcard-cue', cue }, '*');
+  }, [cue]);
 
   return (
     <iframe
