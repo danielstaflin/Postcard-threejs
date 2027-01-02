@@ -690,7 +690,13 @@ async function sealDone(){phase='busy';acts([]);pressing=false;ring(null);hint(n
  sentAt=new Date();
  camGoal(new T.Vector3(0,0,.1),1.0,1.05);
  tip('Sealed',STORY.to+' gets it '+STORY.when);$('tip').classList.add('pop');setTimeout(()=>$('tip').classList.remove('pop'),500);
- acts([{t:'Send with a dove',cls:'rust',f:sendBird}])}
+ /* In the app the sender picks who gets it first, and the app then lets the dove go (postcard-cue). */
+ if(EMBED){phase='sealed';askWho()}else acts([{t:'Send with a dove',cls:'rust',f:sendBird}])}
+function askWho(){acts([{t:'Send it to '+STORY.to,cls:'rust',f:()=>{acts([]);toHost({type:'postcard-scene',ev:'sealed'})}}])}
+function cue(k){if(phase!=='sealed')return;
+ if(k==='fly')sendBird();
+ if(k==='ask'){tip('Not sent yet','The dove waits until you pick who gets it');askWho()}
+ if(k==='ready'){tip('Ready to fly',STORY.to+' gets it '+STORY.when);acts([{t:'Let the dove go',cls:'rust',f:sendBird}])}}
 
 async function sendBird(){phase='busy';acts([]);tip();
  const b=bird,st=b.userData.st;b.visible=true;
@@ -967,7 +973,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!manual)fr
  requestAnimationFrame(loop);
  if(EMBED){document.body.classList.add('embed');if(window.__POSTLING_FS)document.documentElement.style.setProperty('--fs',window.__POSTLING_FS);
   const play=d=>{if(!d||d.type!=='postcard-play')return;applyCard(d.card||{}).then(()=>{$('fade').style.opacity=1;d.mode==='open'?startOpen():startSend()})};
-  addEventListener('message',e=>{let d=e.data;if(typeof d==='string'){try{d=JSON.parse(d)}catch(_){return}}play(d)});
+  addEventListener('message',e=>{let d=e.data;if(typeof d==='string'){try{d=JSON.parse(d)}catch(_){return}}if(d&&d.type==='postcard-cue')cue(d.cue);else play(d)});
   toHost({type:'postcard-scene',ev:'ready'});
   /* The app sets this before the page loads. */
   if(window.__POSTLING_PLAY)play(window.__POSTLING_PLAY)}

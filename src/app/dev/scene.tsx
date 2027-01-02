@@ -11,7 +11,7 @@ import { nextMorning, type ImageRef } from '@/data';
 import { sampleLetter } from '@/data/mock';
 import { sceneImages } from '@/lib/photos';
 import { DoveScene } from '@/scene/DoveScene';
-import { toSceneCard, type SceneEvent, type SceneMode } from '@/scene/protocol';
+import { toSceneCard, type SceneCue, type SceneEvent, type SceneMode } from '@/scene/protocol';
 import { colors, fonts } from '@/theme/tokens';
 
 /**
@@ -22,6 +22,7 @@ import { colors, fonts } from '@/theme/tokens';
  */
 export default function SceneCheck() {
   const [mode, setMode] = useState<SceneMode | 'story' | null>(null);
+  const [cue, setCue] = useState<SceneCue | null>(null);
   const [fps, setFps] = useState<{ fps: number; worst: number; low: number } | null>(null);
   const [viewing, setViewing] = useState<ImageRef | null>(null);
   const [letter] = useState(sampleLetter);
@@ -42,7 +43,12 @@ export default function SceneCheck() {
 
   const onEvent = (e: SceneEvent) => {
     if (e.ev === 'fps') setFps((f) => ({ fps: e.fps, worst: e.worst, low: Math.min(f?.low ?? 999, e.fps) }));
-    if (e.ev === 'sent') setMode(null);
+    // Nobody to pick here, so the dove goes straight away.
+    if (e.ev === 'sealed') setCue('fly');
+    if (e.ev === 'sent') {
+      setCue(null);
+      setMode(null);
+    }
     if (e.ev === 'story') setMode('story');
   };
 
@@ -62,9 +68,15 @@ export default function SceneCheck() {
   if (mode) {
     return (
       <View style={styles.fill}>
-        <DoveScene key={mode} mode={mode} card={card} showFps onEvent={onEvent} />
+        <DoveScene key={mode} mode={mode} card={card} cue={cue} showFps onEvent={onEvent} />
         <SafeAreaView style={styles.top} edges={['top']} pointerEvents="box-none">
-          <TopBar close onBack={() => setMode(null)} />
+          <TopBar
+            close
+            onBack={() => {
+              setCue(null);
+              setMode(null);
+            }}
+          />
         </SafeAreaView>
       </View>
     );

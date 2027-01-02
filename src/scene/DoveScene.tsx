@@ -4,13 +4,15 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { colors } from '@/theme/tokens';
 import { playHaptic } from './haptics';
-import { parseSceneEvent, type SceneCard, type SceneEvent, type SceneMode } from './protocol';
+import { parseSceneEvent, type SceneCard, type SceneCue, type SceneEvent, type SceneMode } from './protocol';
 import sceneHtml from './sceneHtml.generated';
 
 type Props = {
   mode: SceneMode;
   /** Can arrive after mounting: the page starts loading at once and plays when the card is in. */
   card: SceneCard | null;
+  /** Tells a sealed letter what to do next. Set it back to null between two cues. */
+  cue?: SceneCue | null;
   /** Show the frame-rate meter (used by the week 1 performance check). */
   showFps?: boolean;
   onEvent?: (e: SceneEvent) => void;
@@ -23,7 +25,7 @@ type Props = {
  * without a dev server. The card is handed over before the page loads; give
  * this a new `key` to play again.
  */
-export function DoveScene({ mode, card, showFps, onEvent }: Props) {
+export function DoveScene({ mode, card, cue, showFps, onEvent }: Props) {
   // Only the card known at mount goes in before load; a later one is sent once the page is ready.
   const [first] = useState(card);
   const handoff = useMemo(
@@ -44,6 +46,12 @@ export function DoveScene({ mode, card, showFps, onEvent }: Props) {
     const msg = JSON.stringify(JSON.stringify({ type: 'postcard-play', mode, card }));
     web.current?.injectJavaScript(`window.dispatchEvent(new MessageEvent('message',{data:${msg}}));true;`);
   }, [ready, card, mode]);
+
+  useEffect(() => {
+    if (!cue) return;
+    const msg = JSON.stringify(JSON.stringify({ type: 'postcard-cue', cue }));
+    web.current?.injectJavaScript(`window.dispatchEvent(new MessageEvent('message',{data:${msg}}));true;`);
+  }, [cue]);
 
   const onMessage = useCallback(
     (e: WebViewMessageEvent) => {

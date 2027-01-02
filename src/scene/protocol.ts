@@ -4,17 +4,25 @@ import { envelopes, sealMarkPaths, seals } from '@/theme/letterLook';
 
 /**
  * Messages between the app and the 3D scene (public/scene/index.html).
- * App -> scene: `postcard-play` with a mode and the card to show.
+ * App -> scene: `postcard-play` with a mode and the card to show, then
+ * `postcard-cue` once the sealed letter has (or hasn't) got someone to go to.
  * Scene -> app: `postcard-scene` events.
  */
 export type SceneMode = 'send' | 'open';
 
 export type SceneEvent =
   | { type: 'postcard-scene'; ev: 'ready' }
+  | { type: 'postcard-scene'; ev: 'sealed' } // sealed, and the sender wants to pick who gets it
   | { type: 'postcard-scene'; ev: 'sent' } // the dove has taken the card
   | { type: 'postcard-scene'; ev: 'story' } // the card is turned over: show the story scroll
   | { type: 'postcard-scene'; ev: 'haptic'; p: number | number[] }
   | { type: 'postcard-scene'; ev: 'fps'; fps: number; worst: number };
+
+/**
+ * What the sealed letter does next: `fly` sends the dove off, `ready` lets the
+ * sender tap to send it off, `ask` offers to pick who gets it again.
+ */
+export type SceneCue = 'fly' | 'ready' | 'ask';
 
 /** The card shape the scene's `applyCard` reads. */
 export type SceneCard = {
