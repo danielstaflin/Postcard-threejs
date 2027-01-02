@@ -1,0 +1,126 @@
+@font-face{font-family:YoungSerif_400Regular;src:url(fonts/YoungSerif_400Regular.woff2) format('woff2');font-display:swap}
+@font-face{font-family:InstrumentSans_400Regular;src:url(fonts/InstrumentSans_400Regular.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Figtree_600SemiBold;src:url(fonts/Figtree_600SemiBold.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Caveat_600SemiBold;src:url(fonts/Caveat_600SemiBold.woff2) format('woff2');font-display:swap}
+@font-face{font-family:InstrumentSans_600SemiBold;src:url(fonts/InstrumentSans_600SemiBold.woff2) format('woff2');font-display:swap}
+@font-face{font-family:CourierPrime_400Regular;src:url(fonts/CourierPrime_400Regular.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Archivo_800ExtraBold;src:url(fonts/Archivo_800ExtraBold.woff2) format('woff2');font-display:swap}
+/* Only the eight letters of "postling", from Bagel Fat One. */
+@font-face{font-family:Wordmark;src:url(fonts/Wordmark.woff2) format('woff2')}
+
+:root{color-scheme:light;--bg:#F3EEE6;--bg2:#EAE2D6;--card:#fff;--ink:#2A2623;--mute:#6B6159;--line:#E2D9CC;--rust:#B5532F;--rust-ink:#FFF9F5;--ochre:#E0A526;
+  --serif:YoungSerif_400Regular,Georgia,serif;--ui:InstrumentSans_400Regular,system-ui,sans-serif;--ui-bold:InstrumentSans_600SemiBold,system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 var(--ui)}
+#app{max-width:460px;margin:0 auto;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;gap:16px;
+  padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+h1{font:400 30px/1.2 var(--serif);margin:0;outline:none;overflow-wrap:anywhere;text-wrap:balance}
+p{margin:0;color:var(--mute);overflow-wrap:anywhere}
+.note{font-size:17px}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.brand{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.brand span{font:400 26px/1.15 Wordmark,var(--serif)}
+
+button,a.quiet{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 3px var(--bg)}
+button:disabled{opacity:.6;cursor:default}
+.btn{display:block;width:100%;min-height:58px;padding:14px 20px;border-radius:16px;font:19px/1.3 var(--ui-bold);overflow-wrap:anywhere}
+.btn:active:not(:disabled){transform:translateY(2px)}
+.rust{background:var(--rust);color:var(--rust-ink);box-shadow:0 3px 0 #8a3d22}
+.rust:active:not(:disabled){box-shadow:0 1px 0 #8a3d22}
+.plain{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line)}
+.dark{width:auto;min-height:48px;font-size:17px;background:rgba(42,38,35,.8);color:var(--bg)}
+.quiet{display:block;align-self:center;min-height:48px;padding:12px 16px;font-size:17px;color:var(--mute);text-align:center;text-decoration:underline;text-underline-offset:3px}
+
+/* The envelope and its button sit in the middle of the screen. */
+[data-screen=envelope] #app{text-align:center}
+.envelope{margin:auto 0 8px;padding:0 6px;filter:drop-shadow(0 14px 18px rgba(42,38,35,.18))}
+.envelope svg{display:block;width:100%}
+[data-screen=envelope] #app>:last-child{margin-bottom:auto}
+.landed{animation:land .7s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes land{from{transform:translateY(-40px) rotate(-3deg);opacity:0}}
+
+.route svg{display:block;width:100%;border-radius:22px}
+.ends{display:flex;justify-content:space-between;gap:16px}
+.ends div:last-child{text-align:right}
+.ends small{display:block;font-size:16px;color:var(--mute);overflow-wrap:anywhere}
+.ends b{font:400 28px/1.2 var(--serif)}
+.tell{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.tell .note{text-align:center}
+.done{background:#CFE0BE;color:#2c3a1f;border-radius:16px;padding:16px 18px;text-align:center}
+.more{border-top:1.5px solid var(--line);padding-top:4px;margin-top:8px}
+.more summary{min-height:48px;padding:12px 0;cursor:pointer;font:17px/1.4 var(--ui-bold);color:var(--mute)}
+.more p{font-size:17px;margin-bottom:14px}
+.more .quiet{margin:4px auto 0}
+
+/* The 3D scene waits, already loading, behind the page. */
+#scene{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg2);opacity:0;pointer-events:none;transition:opacity .5s}
+[data-screen=scene] #scene.playing{opacity:1;pointer-events:auto}
+[data-screen=scene]{background:var(--bg2)}
+.waiting{margin:auto;font:400 22px/1.3 var(--serif)}
+[data-screen=scene]{overflow:hidden}
+.skip{position:fixed;z-index:2;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));min-height:48px;padding:0 16px;border-radius:14px;font:16px/1 var(--ui-bold);background:rgba(243,238,230,.88);box-shadow:inset 0 0 0 1.5px var(--line)}
+
+.from{font-size:24px}
+.front{position:relative;border-radius:16px;overflow:hidden}
+.front span{position:absolute;inset:auto 0 0;padding:44px 16px 14px;background:linear-gradient(transparent,rgba(20,10,5,.78));color:#FBF1E2;font-size:16px;pointer-events:none;overflow-wrap:anywhere}
+.front b{font:400 21px/1.2 var(--serif)}
+.paper{display:flex;flex-direction:column;gap:18px;padding:18px;border-radius:22px;border:1px solid var(--line);background:var(--paper);color:var(--pen);position:relative;isolation:isolate}
+.paper::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+.lines-ruled::before{background:linear-gradient(transparent 30px,var(--pen) 30px) 0 0/100% 31px;opacity:.13}
+.lines-grid::before{background:linear-gradient(transparent 30px,var(--pen) 30px) 0 0/31px 31px,linear-gradient(90deg,transparent 30px,var(--pen) 30px) 0 0/31px 31px;opacity:.12}
+.lines-dots::before{background:radial-gradient(circle,var(--pen) 1.3px,transparent 1.8px) 0 0/31px 31px;opacity:.22}
+.words,.sign{color:inherit;font:var(--size)/1.42 var(--font),Georgia,serif;white-space:pre-wrap;padding:0 4px}
+.sign{text-align:right}
+.photo{display:block;width:100%;padding:0;border-radius:10px;overflow:hidden;background:rgba(120,105,90,.15)}
+.photo img{display:block;width:100%;height:auto}
+.video{position:relative}
+.video svg{position:absolute;inset:0;margin:auto;width:68px;height:68px;padding:19px;border-radius:50%;background:rgba(42,38,35,.72);fill:var(--bg)}
+.video small{position:absolute;right:10px;bottom:10px;padding:2px 8px;border-radius:8px;background:rgba(42,38,35,.72);color:var(--bg);font:14px/1.5 var(--ui-bold)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.hand{width:100%;background:var(--pen);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
+footer{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mute);font-size:16px}
+#report{font-size:16px}
+
+/* A handmade card: two sides of one piece of paper. */
+.card{position:relative;width:min(100%,calc((100svh - 250px) / var(--tall)));min-width:min(100%,280px);margin:0 auto;perspective:1400px;cursor:pointer}
+.side{position:absolute;inset:0;display:flex;align-items:center;transition:transform .42s cubic-bezier(.65,0,.35,1),visibility 0s .21s;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.back{transform:rotateY(-180deg)}
+.turned .face{transform:rotateY(180deg)}
+.turned .back{transform:none}
+.cover{position:relative;width:100%;border-radius:4px;overflow:hidden;box-shadow:0 8px 16px rgba(58,40,20,.2)}
+.cover img{display:block;width:100%;height:100%;object-fit:cover}
+.cover span{position:absolute;inset:auto 0 0;padding:44px 16px 14px;background:linear-gradient(transparent,rgba(20,10,5,.78));color:#FBF1E2;font-size:16px;overflow-wrap:anywhere}
+.cover b{font:400 21px/1.2 var(--serif)}
+.back canvas{display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 8px 16px rgba(58,40,20,.2)}
+.spot,.voice{position:absolute;padding:0}
+.voice svg{display:block;width:100%;height:100%;clip-path:inset(0 100% 0 0)}
+.hold{position:absolute;left:0;top:0;height:100%;padding:0;border-radius:50%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hold.on{box-shadow:0 0 0 5px rgba(224,165,38,.45)}
+.card.turned~#turn,.card:not(.turned)~#heartBox .btn{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.tip{text-align:center;font-size:17px}
+
+.addressed{position:relative;border-radius:5px;overflow:hidden}
+.addressed svg{display:block;width:100%}
+.addressed canvas{position:absolute;inset:0;width:100%;height:100%}
+.sheet{width:min(100%,460px);max-width:none;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:22px 20px max(20px,env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);animation:up .3s cubic-bezier(.2,.8,.2,1)}
+.sheet h2{font:400 26px/1.2 var(--serif);margin:0 0 16px}
+.sheet .addressed{margin-bottom:16px}
+.sheet::backdrop{background:rgba(42,38,35,.5)}
+@keyframes up{from{transform:translateY(40%);opacity:0}}
+
+.viewer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#111}
+.viewer img{width:100%;height:100%;object-fit:contain;touch-action:pan-y pinch-zoom;user-select:none}
+.turn{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.turn .btn{padding:0;width:48px;font-size:26px}
+.film[open]{display:flex;flex-direction:column}
+.film .bar{position:static;padding:max(12px,env(safe-area-inset-top)) 16px 12px}
+.film video{flex:1;min-height:0;width:100%;padding-bottom:env(safe-area-inset-bottom)}
+.film [hidden]{display:none}
+.film p{margin:auto;padding:32px;color:var(--bg);text-align:center}
+.bar{position:absolute;inset:auto 0 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 16px max(16px,env(safe-area-inset-bottom));color:var(--bg);font-size:16px}
+
+#toast{position:fixed;z-index:9;left:50%;bottom:max(24px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 40px);padding:14px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:17px;line-height:1.35;opacity:0;transform:translate(-50%,16px);transition:opacity .25s,transform .25s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.landed,.sheet{animation:none}.side{transition:none}#toast{transition:none}}

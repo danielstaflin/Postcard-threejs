@@ -1,0 +1,103 @@
+@font-face{font-family:'Young Serif';src:url(fonts/YoungSerif_400Regular.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Instrument Sans';font-weight:400;src:url(fonts/InstrumentSans_400Regular.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Instrument Sans';font-weight:600;src:url(fonts/InstrumentSans_600SemiBold.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Wordmark;src:url(fonts/Wordmark.woff2) format('woff2')}
+
+:root{color-scheme:light;--ochre:#E0A526;--ink:#2A2623;--bone:#F3EEE6;--rust:#B5532F;--mute:#675F58;--ease:cubic-bezier(.22,1,.36,1);--pad:clamp(20px,4.4vw,72px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{font:400 20px/1.5 'Instrument Sans',system-ui,sans-serif;color:var(--ink);background:var(--ochre);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:4px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+h1,h2,h3{font-family:'Young Serif',Georgia,serif;font-weight:400;line-height:1.04;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(46px,7vw,124px)}
+h2{font-size:clamp(38px,5vw,84px)}
+h3{font-size:30px;letter-spacing:-.01em}
+.store{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:0 30px;border-radius:29px;font-weight:600;white-space:nowrap}
+a.store{background:var(--ink);color:var(--bone);text-decoration:none;transition:transform .15s var(--ease)}
+a.store:active{transform:scale(.98)}
+p.store{border:2px solid var(--ink)}
+
+.hero{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:1fr auto;gap:clamp(24px,5vw,90px);padding:max(26px,env(safe-area-inset-top)) var(--pad) 26px}
+.words{display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.words p:not(.store){max-width:470px;margin-bottom:26px}
+.logo{display:inline-flex;align-items:center;gap:12px;align-self:flex-start;font:400 34px/1 Wordmark,'Young Serif',serif;letter-spacing:-.01em}
+.logo svg{width:62px;display:block;overflow:visible;margin-top:-8px}
+.film{align-self:center;position:relative;height:calc(100vh - 52px);height:calc(100svh - 52px);max-height:900px;aspect-ratio:9/16}
+.film video,.film img{width:100%;height:100%;object-fit:cover;display:block;border-radius:26px;background:var(--ochre)}
+.film button{position:absolute;right:14px;bottom:14px;background:var(--bone);min-height:44px;padding:0 18px;border-radius:22px;font-size:16px;font-weight:600}
+.film button[hidden]{display:none}
+
+.how{background:var(--bone);padding:clamp(88px,11vw,170px) var(--pad)}
+.how h2{max-width:13em}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,2.4vw,40px);margin-top:64px}
+.steps img{display:block;width:100%;height:auto;aspect-ratio:5/6;object-fit:cover;border-radius:22px}
+.steps h3{margin-top:24px}
+.steps p{margin-top:8px;color:var(--mute);max-width:340px}
+
+.night{height:340vh;position:relative}
+.sky{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#e9a777;--dove:var(--ink)}
+.sky.dark{color:var(--bone);--dove:#FFFDF8}
+.land{position:absolute;left:0;bottom:0;width:100%;height:62%}
+.stars{position:absolute;inset:0 0 40%;opacity:0}
+.stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff}
+.clock{position:absolute;top:26px;right:var(--pad);font:400 clamp(34px,4vw,60px)/1 'Young Serif',serif;font-variant-numeric:tabular-nums}
+.say{position:absolute;left:var(--pad);top:clamp(84px,13vh,140px);right:var(--pad)}
+.say h2{position:absolute;max-width:11em;opacity:0;transition:opacity .35s}
+.say h2.on{opacity:1}
+.dove{position:absolute;left:0;top:0;width:clamp(120px,15vw,230px);will-change:transform}
+.dove svg{display:block;width:100%;overflow:visible;fill:var(--dove)}
+.dove path,.dove ellipse,.dove circle{transition:fill .4s}
+.dove .wing{transform-origin:55px 50px;animation:flap .62s ease-in-out infinite alternate}
+.dove .far{animation-delay:.05s}
+.dove .beak{fill:var(--ochre)}
+.dove .card{fill:var(--rust)}
+.dove .fold{fill:none;stroke:var(--ink);stroke-width:2}
+@keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.35)}}
+
+.shut{background:var(--bone);display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,8vw,140px);padding:clamp(88px,11vw,170px) var(--pad);align-items:center}
+.shut p{margin-top:24px;max-width:480px;color:var(--mute)}
+.paper{background:var(--rust);border-radius:26px;padding:clamp(24px,4vw,56px);display:flex;justify-content:center}
+.paper img{width:min(100%,340px);height:auto;display:block;border-radius:10px;transform:rotate(-2deg)}
+
+footer{padding:clamp(72px,9vw,130px) var(--pad) max(28px,env(safe-area-inset-bottom));overflow:hidden}
+.close{display:flex;justify-content:space-between;align-items:end;gap:28px;flex-wrap:wrap}
+.close h2{max-width:9em}
+.free{font-size:16px;margin-top:10px}
+.big{font:400 25vw/1 Wordmark,serif;letter-spacing:-.02em;margin:clamp(30px,4vw,60px) 0 6vw -.03em;white-space:nowrap}
+.small{display:flex;justify-content:space-between;gap:24px 60px;flex-wrap:wrap;font-size:16px}
+.small p{max-width:640px}
+nav{display:flex;gap:24px}
+nav a{display:flex;align-items:center;min-height:44px}
+
+@media (max-width:860px){
+  body{font-size:19px}
+  .hero{grid-template-columns:1fr;gap:28px}
+  .words{min-height:calc(100vh - 90px);min-height:calc(100svh - 90px);gap:24px}
+  .film{height:auto;width:100%;max-width:440px;justify-self:center}
+  .logo svg{width:54px}
+  /* The next card shows at the edge, so it's clear there are more. */
+  .steps{grid-template-columns:repeat(3,82%);overflow-x:auto;scroll-snap-type:x mandatory;margin-right:calc(-1*var(--pad));padding-right:var(--pad);margin-top:40px}
+  .steps>div{scroll-snap-align:start}
+  .shut{grid-template-columns:1fr}
+  .clock{top:22px}
+  .say{top:84px}
+}
+
+.opening{position:fixed;inset:0;z-index:99;pointer-events:none;overflow:hidden;perspective:1600px;animation:gone 0s 1.6s forwards}
+.opening>*{position:absolute;inset:0}
+.opening .body{background:var(--rust);clip-path:polygon(0 0,50% 52%,100% 0,100% 100%,0 100%);animation:down .7s .8s cubic-bezier(.7,0,.25,1) forwards}
+.opening .shade{background:#8f3f22;clip-path:polygon(0 0,100% 0,50% 56.5%);opacity:.5;animation:out .2s .5s forwards}
+.opening .flap{background:#c4613b;clip-path:polygon(0 0,100% 0,50% 55%);transform-origin:50% 0;animation:lift .6s .5s cubic-bezier(.5,0,.3,1) forwards,out .16s .98s forwards}
+.opening svg{inset:auto;left:50%;top:53%;width:118px;margin:-59px 0 0 -59px;overflow:visible;animation:press .42s .06s cubic-bezier(.34,1.5,.5,1) both,fall .3s .5s cubic-bezier(.5,0,.8,.4) forwards}
+.opening text{font-family:Wordmark,serif}
+.film{animation:rise .8s .85s var(--ease) backwards}
+@keyframes gone{to{visibility:hidden}}
+@keyframes down{to{transform:translateY(102%)}}
+@keyframes lift{to{transform:rotateX(-100deg)}}
+@keyframes out{to{opacity:0}}
+@keyframes press{from{transform:scale(1.7);opacity:0}}
+@keyframes fall{to{transform:translateY(60px) scale(.5) rotate(-24deg);opacity:0}}
+@keyframes rise{from{transform:translateY(12vh)}}
+@media (prefers-reduced-motion:reduce){.opening{display:none}.film,.dove .wing{animation:none}}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Postling: slow cards, carried by a dove</title>
+<meta name="description" content="A small iPhone app for sending someone a card. It stays sealed until the dove gets there.">
+<meta name="theme-color" content="#E0A526">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Postling">
+<meta property="og:title" content="Slower than a text. On purpose.">
+<meta property="og:description" content="A small iPhone app for sending someone a card. It stays sealed until the dove gets there.">
+<meta property="og:image" content="{{SITE}}{{ASSETS}}/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{ASSETS}}/icon.png">
+<link rel="apple-touch-icon" href="{{ASSETS}}/icon.png">
+<link rel="preload" href="{{ASSETS}}/fonts/YoungSerif_400Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ASSETS}}/home.css">
+</head>
+<body>
+<!-- An envelope opens over the page once, 1.6 seconds. Not drawn for people who asked for less motion. -->
+<div class="opening" aria-hidden="true"><div class="body"></div><div class="shade"></div><div class="flap"></div><svg viewBox="0 0 100 100"><path d="M50 10C64 6 74 16 84 24C97 33 90 46 92 56C94 70 84 78 74 84C64 93 54 89 44 91C30 92 22 84 14 74C6 64 12 52 9 42C8 28 20 22 28 16C36 9 42 13 50 10Z" fill="#E0A526"/><circle cx="50" cy="50" r="28" fill="#000" opacity=".12"/><circle cx="50" cy="51" r="26" fill="#E0A526"/><text x="50" y="62" text-anchor="middle" font-size="32" fill="#2A2623" opacity=".8">p</text></svg></div>
+
+<main>
+<div class="hero">
+  <div class="words">
+    <div class="logo"><svg viewBox="5 0 89 86" aria-hidden="true"><path d="M44 46Q36 20 14 6Q40 10 60 44Z" fill="#2A2623" opacity=".55"/><path d="M28 52L6 44L9 60L30 58Z" fill="#2A2623"/><ellipse cx="50" cy="53" rx="24" ry="11" fill="#2A2623"/><circle cx="76" cy="46" r="9" fill="#2A2623"/><path d="M84 42L93 46L84 49Z" fill="#B5532F"/><path d="M49 42Q60 14 86 2Q74 24 68 42L60 52Z" fill="#2A2623"/><path d="M52 62L54 68" stroke="#2A2623" stroke-width="2.6"/><rect x="42" y="67" width="24" height="16" rx="2.5" fill="#B5532F"/><path d="M43 68L54 76L65 68" fill="none" stroke="#F3EEE6" stroke-width="2.2"/></svg><span>postling</span></div>
+    <h1>Slower than<br>a text. On<br>purpose.</h1>
+    <div><p>Put a photo on the front and a few words on the back. Seal it with wax, and a dove carries it over.</p>{{STORE}}</div>
+  </div>
+  <div class="film">{{FILM}}</div>
+</div>
+
+<section class="how">
+  <h2>You could just text it. Or make Grandma a card.</h2>
+  <div class="steps" tabindex="0" role="group" aria-label="How a card is made">
+    <div><img src="{{ASSETS}}/s1.jpg" width="1000" height="1200" loading="lazy" alt="The back of a card on a wooden table: a taped photo of a jam jar with a ring drawn round it, a few handwritten lines and a child’s drawing"><h3>Write it</h3><p>Pick a photo, turn the card over and write on it with your finger. Tape on another photo, a drawing, even your voice.</p></div>
+    <div><img src="{{ASSETS}}/s2.jpg" width="1000" height="1200" loading="lazy" alt="A stamp pressing yellow wax on a red envelope"><h3>Press the wax</h3><p>Choose the envelope and the seal. After that, nobody can peek.</p></div>
+    <div><img src="{{ASSETS}}/s3.jpg" width="1000" height="1200" loading="lazy" alt="A white dove carrying a red envelope over fields"><h3>Let it go</h3><p>A dove picks it up. You can both see that it’s on its way.</p></div>
+  </div>
+</section>
+
+<section class="night" id="night" aria-label="The night flight">
+  <div class="sky" id="sky">
+    <div class="stars" id="stars"></div>
+    <div class="clock" id="clock" aria-hidden="true">19:40</div>
+    <svg class="land" viewBox="0 0 1400 560" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><path id="h1" fill="#b98a4a" d="M0 190Q200 90 460 160T920 120T1400 170V560H0Z"/><path id="h2" fill="#9a8a45" d="M0 290Q260 180 560 270T1080 220T1400 270V560H0Z"/><path id="h3" fill="#77803f" d="M0 400Q320 300 700 390T1400 350V560H0Z"/><path d="M1086 350v-58l42-34 42 34v58z" id="wall" fill="#F3EEE6"/><path d="M1078 296l50-42 50 42z" id="roof" fill="#B5532F"/><rect x="1117" y="304" width="22" height="22" id="lamp" fill="#E0A526"/><path id="h4" fill="#56662f" d="M0 500Q420 400 820 480T1400 450V560H0Z"/></svg>
+    <div class="dove" id="dove" aria-hidden="true"><svg viewBox="0 0 100 86"><path class="wing far" d="M44 46Q36 20 14 6Q40 10 60 44Z" opacity=".55"/><path d="M28 52L6 44L9 60L30 58Z"/><ellipse cx="50" cy="53" rx="24" ry="11"/><circle cx="76" cy="46" r="9"/><path class="beak" d="M84 43L93 47L84 50Z"/><path class="wing" d="M46 50Q58 14 86 2Q72 26 66 50Z"/><rect class="card" x="42" y="67" width="24" height="16" rx="2.5"/><path class="fold" d="M43 68L54 76L65 68"/></svg></div>
+    <div class="say" id="say"><h2 class="on">It leaves in the evening.</h2><h2>It takes all night.</h2><h2>It lands before breakfast.</h2></div>
+  </div>
+</section>
+
+<section class="shut">
+  <div><h2>It stays shut until it lands.</h2><p>Then they break the seal, take out the card and turn it over. Whoever gets it can open it in any browser, without the app. Or write “open when you miss home” on the envelope, and let them choose the day.</p></div>
+  <div class="paper"><img src="{{ASSETS}}/back.jpg" loading="lazy" alt="The back of a card, with a photo of jam and a family drawing taped on: I found your last jar of jam, right behind the lentils. I’m not sharing it. Nora drew us. Ella"></div>
+</section>
+</main>
+
+<footer>
+  <div class="close"><h2>For when you’re just thinking of someone.</h2><div>{{STORE}}<p class="free">Free, for iPhone.</p></div></div>
+  <div class="big" aria-hidden="true">postling</div>
+  <div class="small">
+    <p>Photos from <a href="https://www.pexels.com">Pexels</a>: <a href="https://www.pexels.com/photo/person-in-red-jacket-and-blue-denim-jeans-wearing-red-boots-standing-on-water-5792942/">boots</a> by Yan Krukau, <a href="https://www.pexels.com/photo/jar-of-strawberry-jam-on-yellowed-pages-torn-from-a-book-16115339/">jam</a> and <a href="https://www.pexels.com/photo/close-up-of-a-child-s-drawing-of-a-family-on-paper-8524997/">drawing</a>.</p>
+    <nav aria-label="More"><a href="/support">Help</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
+  </div>
+</footer>
+<script src="{{ASSETS}}/home.js" defer></script>
+</body>
+</html>
