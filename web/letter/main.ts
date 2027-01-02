@@ -1,9 +1,10 @@
 import { arrivalWords, clockTime, journeyProgress, timeLeftWords } from '@/data/journey';
-import type { ImageRef, OpenCard, SealedCard, StoryBlock, VideoRef } from '@/data/types';
+import type { Hand, ImageRef, OpenCard, SealedCard, StoryBlock, VideoRef } from '@/data/types';
 import { videoLength } from '@/lib/videoLength';
 import { parseSceneEvent, toSceneCard } from '@/scene/protocol';
 import { inks, papers, resolveLook, storyTypes } from '@/theme/letterLook';
 import { envelopeSvg, pigeonSvg, routeSvg } from './art';
+import { cardHtml, paintEnvelope, wireCard } from './card';
 
 /**
  * The letter page: from the link in a chat to the last line of the story, in
@@ -17,11 +18,13 @@ type View = {
   sentAt: number;
   arrivesAt: number;
   arrived: boolean;
+  /** "when you miss home": it has landed, and waits for its day. Told only to the person it's for. */
+  openWhen: string | null;
   /** `new`: nobody has taken it. `yours`: this browser has. `other`: someone else has. */
   who: 'new' | 'yours' | 'other';
   opened: boolean;
 };
-type Letter = { front: ImageRef; story: StoryBlock[]; heartedAt: number | null };
+type Letter = { front: ImageRef; story: StoryBlock[]; hand: Hand | null; heartedAt: number | null };
 
 declare global {
   interface Window {
@@ -161,7 +164,7 @@ function isItYou() {
   onTap('claim', async () => {
     const { result } = await post<{ result: string }>('claim');
     await refresh();
-    if (result === 'claimed' || result === 'already-yours') return view!.arrived ? openIt() : onItsWay();
+    if (result === 'claimed' || result === 'already-yours') return !view!.arrived ? onItsWay() : view!.openWhen ? itsHere() : openIt();
     view!.who = 'other';
     someoneElses();
   });
@@ -212,6 +215,7 @@ function onItsWay() {
 
 function itsHere() {
   const v = view!;
+  if (v.openWhen) return isItTheDay();
   show(
     `${header}
     <div class="envelope landed">${envelopeSvg(look(), v.senderName)}</div>
@@ -223,6 +227,31 @@ function itsHere() {
   warmScene();
   onTap('open', openIt);
 }
+
+/** Written for one particular day: ask if this is it. */
+function isItTheDay() {
+  const v = view!;
+  const from = esc(v.senderName);
+  show(
+    `${header}
+    <div class="envelope" id="outside">${envelopeSvg(look(), v.senderName)}</div>
+    <h1>Is today the day?</h1>
+    <p>${from} wrote this one to open ${esc(v.openWhen!)}. You can only break the seal once.</p>
+    <button class="btn rust" id="open">Yes, open it</button>
+    <p class="note">Not yet? Keep this link, and come back when it is.</p>
+    ${elsewhere()}`,
+    'envelope',
+  );
+  warmScene();
+  wireElsewhere();
+  onTap('open', openIt);
+  // The closed envelope stays if this doesn't come through.
+  fetchLetter().then(
+    (l) => l.hand && $('outside') && paintEnvelope($('outside')!, { front: l.front, hand: l.hand }, who()),
+    () => {},
+  );
+}
+const who = () => ({ from: view!.senderName, to: view!.recipientLabel, look: look(), sentAt: view!.sentAt });
 
 /* ---------- being told when it lands ---------- */
 
@@ -372,10 +401,11 @@ async function openIt() {
     mine: false,
     linkShared: true,
     claimed: true,
+    ...(v.openWhen ? { openWhen: v.openWhen } : {}),
   };
-  const card: OpenCard = { ...sealed, id: v.code, front: l.front, story: l.story, heartedAt: null, openedAt: null };
+  const card: OpenCard = { ...sealed, id: v.code, front: l.front, story: l.story, ...(l.hand ? { hand: l.hand } : {}), heartedAt: null, openedAt: null };
   const play = () => {
-    frame?.contentWindow?.postMessage({ type: 'postcard-play', mode: 'open', card: toSceneCard(card) }, location.origin);
+    frame?.contentWindow?.postMessage({ type: 'postcard-play', mode: 'open', card: { ...toSceneCard(card), noSkip: true } }, location.origin);
     // The scene idles on its sending side; give it a moment to change over before it's seen.
     window.setTimeout(() => {
       if (!frame) return;
@@ -415,6 +445,8 @@ async function read(justOpened: boolean) {
       v.opened = false;
     });
   }
+
+  if (l.hand) return handmade(l, l.hand, justOpened);
 
   const lk = look();
   const paper = papers[lk.paper];
@@ -458,23 +490,36 @@ async function read(justOpened: boolean) {
       <p class="sign">${esc(v.senderName)}</p>
     </article>
     <div id="heartBox"></div>
-    ${writeBack()}
-    ${elsewhere()}
-    <button class="quiet" id="report">Report this letter</button>
-    <footer>${pigeonSvg(30)}<span>Keep this link. Your letter stays here.</span></footer>`,
+    ${letterFoot()}`,
     'read',
   );
+  wireFoot(l);
+  app.querySelectorAll<HTMLElement>('[data-photo]').forEach((b) => b.addEventListener('click', () => fullScreen(photos, Number(b.dataset.photo), b)));
+  app.querySelectorAll<HTMLElement>('[data-video]').forEach((b) => b.addEventListener('click', () => playVideo(videos[Number(b.dataset.video)], b)));
+}
+
+/** A card somebody made by hand. Straight from the dove it lies with its back up; coming back, it greets them with its front. */
+function handmade(l: Letter, hand: Hand, justOpened: boolean) {
+  const card = { front: l.front, hand };
+  show(`<h1 class="from">From ${esc(view!.senderName)}</h1>${cardHtml(card, who(), justOpened)}<div id="heartBox"></div>${letterFoot()}`, 'read');
+  wireFoot(l);
+  wireCard(card, who(), justOpened, { photo: fullScreen, video: playVideo, trouble: offline });
+}
+
+const letterFoot = () => `${writeBack()}
+    ${elsewhere()}
+    <button class="quiet" id="report">Report this letter</button>
+    <footer>${pigeonSvg(30)}<span>Keep this link. Your letter stays here.</span></footer>`;
+
+function wireFoot(l: Letter) {
   // The scene has done its part; free the phone's memory.
   frame?.remove();
   frame = null;
   sceneReady = false;
-
   drawHeart(l);
   wireElsewhere();
-  app.querySelectorAll<HTMLElement>('[data-photo]').forEach((b) => b.addEventListener('click', () => fullScreen(photos, Number(b.dataset.photo), b)));
-  app.querySelectorAll<HTMLElement>('[data-video]').forEach((b) => b.addEventListener('click', () => playVideo(videos[Number(b.dataset.video)], b)));
   onTap('report', async () => {
-    if (!window.confirm(`Report this letter from ${v.senderName}? We’ll look at it within a day.`)) return;
+    if (!window.confirm(`Report this letter from ${view!.senderName}? We’ll look at it within a day.`)) return;
     await post('report', { reason: 'Reported from the letter page' });
     toast('Thank you for telling us. We’ll look at it within a day.');
   });

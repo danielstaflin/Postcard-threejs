@@ -1,3 +1,4 @@
+import type { HandItem, HandOf, Line } from '@/hand/model';
 import type { LetterLook } from '@/theme/letterLook';
 
 /** A photo or handwriting image stored with a card. */
@@ -6,7 +7,13 @@ export type ImageRef = { uri: string; width: number; height: number };
 /** A short video stored with a card, and the still shown until it's played. */
 export type VideoRef = { uri: string; poster: ImageRef; seconds: number };
 
-/** The back of the card is one scroll made of these blocks, in order. */
+/** A handmade card: photos, words, pen, voices and signatures laid on one piece of paper. Sounds go by address. */
+export type Hand = HandOf<ImageRef, VideoRef, string>;
+export type CardItem = HandItem<ImageRef, VideoRef, string>;
+/** What's written and stuck on the outside of its envelope. */
+export type Outside = Pick<Hand, 'addr' | 'ps' | 'stamp' | 'place' | 'weather' | 'openWhen' | 'reply'>;
+
+/** The back of a card from before handmade cards: one scroll made of these blocks, in order. */
 export type StoryBlock =
   | { kind: 'photo'; image: ImageRef }
   | { kind: 'photoPair'; left: ImageRef; right: ImageRef }
@@ -31,11 +38,15 @@ export type SealedCard = {
   linkShared: boolean;
   /** Someone has opened your card's link and it's theirs now (always true for cards you received). */
   claimed: boolean;
+  /** "when you miss home": it has landed, and stays sealed until its day. */
+  openWhen?: string;
 };
 
 export type OpenCard = SealedCard & {
   id: string;
   front: ImageRef;
+  /** A handmade card; the story is empty then. */
+  hand?: Hand;
   story: StoryBlock[];
   heartedAt: string | null;
   openedAt: string | null;
@@ -51,7 +62,12 @@ export type BoxEntry = SealedCard & {
   opened: boolean;
   /** Only present when you may see it: your own cards, or received cards that have arrived. */
   front?: ImageRef;
+  /** The same, for what's on the envelope of a handmade card. */
+  outside?: Outside;
 };
+
+/** A line someone wrote on a card that went round before it was sealed. */
+export type Signature = { id: string; name: string; lines: Line[] };
 
 /** When the card should land, as the sender picks it. */
 export type ArrivalChoice =
@@ -67,7 +83,7 @@ export type CardDraft = {
   recipientContact?: string;
   look: LetterLook;
   front: ImageRef;
-  story: StoryBlock[];
+  hand: Hand;
   arrival: ArrivalChoice;
 };
 

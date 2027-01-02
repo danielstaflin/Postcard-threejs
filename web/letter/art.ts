@@ -80,6 +80,13 @@ function sealMark(mark: LetterLook['sealMark'], color: string, initial: string) 
   }
 }
 
+/** Plain envelope paper with its print, 300 wide, for the address and a P.S. to be drawn on. */
+export function envelopePrint(look: LetterLook, height: number) {
+  const env = envelopes[look.envelope];
+  const print = pattern(look.pattern ?? 'plain', env.onColor);
+  return `<svg viewBox="0 0 300 ${height * 3}" aria-hidden="true">${print ? `<defs>${print}</defs>` : ''}<rect width="300" height="${height * 3}" fill="${env.base}"/>${print ? `<rect width="300" height="${height * 3}" fill="url(#print)"/>` : ''}</svg>`;
+}
+
 /** The sealed envelope as the sender dressed it. */
 export function envelopeSvg(look: LetterLook, senderName: string) {
   const env = envelopes[look.envelope];

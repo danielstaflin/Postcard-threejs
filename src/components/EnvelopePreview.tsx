@@ -52,7 +52,6 @@ export function EnvelopePreview({ look, senderName, recipientLabel, focus }: Pro
 
   return (
     <View style={styles.stage} accessible accessibilityRole="image" accessibilityLabel={`Preview: ${env.label} envelope with a ${seal.label.toLowerCase()} seal, ${paper.label.toLowerCase()} paper`}>
-      <View style={styles.shadow} />
       <Animated.View style={[styles.layer, styles.letter, { transform: [{ translateY: letterY }, { scale: pop }] }]}>
         <Svg width="78%" height="100%" viewBox="0 0 250 170">
           <Rect x="1" y="1" width="248" height="168" rx="8" fill={paper.color} stroke="rgba(42,38,35,.12)" />
@@ -225,5 +224,4 @@ const styles = StyleSheet.create({
   stage: { height: 320, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   letter: { top: 70, height: 170 },
   layer: { position: 'absolute', left: 0, right: 0, top: 50, height: 200, alignItems: 'center' },
-  shadow: { position: 'absolute', bottom: 18, width: '70%', height: 18, borderRadius: 99, backgroundColor: 'rgba(42,38,35,.12)' },
 });

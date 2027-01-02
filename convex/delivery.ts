@@ -13,7 +13,7 @@ export const arrive = internalMutation({
     await ctx.db.patch('cards', cardId, { arrived: true, deliveryJob: undefined });
     const news = {
       title: 'Your letter has landed',
-      body: `A letter from ${c.senderName} is here. Open it when you're ready.`,
+      body: c.outside?.openWhen ? `${c.senderName} sent one to open ${c.outside.openWhen}.` : `A letter from ${c.senderName} is here. Open it when you're ready.`,
       code: c.code,
     };
     for (const userId of await recipientDevices(ctx, c)) {

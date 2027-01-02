@@ -1,9 +1,10 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { EnvelopeFront } from '@/components/hand/EnvelopeFront';
 import { LinkAgain } from '@/components/LinkAgain';
 
 import { registerForPush } from '@/lib/push';
@@ -11,7 +12,7 @@ import { shareCardLink } from '@/lib/shareLink';
 import { Route } from '@/components/Route';
 import { TopBar } from '@/components/TopBar';
 import { arrivalWords, clockTime, journeyProgress, service, timeLeftWords, usingSamples, type OpenCard, type SealedCard } from '@/data';
-import { colors, fonts, radius } from '@/theme/tokens';
+import { colors, fonts } from '@/theme/tokens';
 
 /**
  * Where a card link lands (postling.app/c/<code>), in the app and on the web.
@@ -24,6 +25,7 @@ export default function CardLink() {
   const [now, setNow] = useState(() => new Date());
   const [forSomeoneElse, setForSomeoneElse] = useState(false);
   const [failed, setFailed] = useState(false);
+  const { width } = useWindowDimensions();
 
   const load = useCallback(async () => {
     try {
@@ -108,6 +110,23 @@ export default function CardLink() {
     return <Redirect code={code} />;
   }
 
+  // Written for one particular day: ask if this is it.
+  if (arrived && open && sealed.openWhen) {
+    return (
+      <SafeAreaView style={[styles.fill, styles.day]}>
+        <View style={styles.dayCard}>
+          <EnvelopeFront look={sealed.look} to={sealed.recipientLabel} sentAt={sealed.sentAt} outside={open.hand} stamp={open.front} width={Math.min(340, width - 56)} />
+          <Text style={[styles.h1, { textAlign: 'center', marginTop: 12 }]} accessibilityRole="header">Is today the day?</Text>
+          <Text style={[styles.body, { textAlign: 'center' }]}>
+            {sealed.senderName} wrote this one to open {sealed.openWhen}. You can only break the seal once.
+          </Text>
+        </View>
+        <Button label="Yes, open it" tone="rust" onPress={() => router.replace({ pathname: '/c/[code]/open', params: { code } })} />
+        <Button label="Keep it for later" tone="ghost" onPress={() => router.dismissTo('/')} />
+      </SafeAreaView>
+    );
+  }
+
   // It's here: tapping it goes straight to the dove bringing it in.
   if (arrived && open) return <GoOpen code={code} />;
 
@@ -132,7 +151,7 @@ export default function CardLink() {
         </View>
         {waiting ? (
           <Text style={styles.body}>
-            It has landed, but nobody has opened the link yet. The first person to open it gets the card, so send it only to{' '}
+            {sealed.openWhen ? 'It’s ready' : 'It has landed'}, but nobody has opened the link yet. The first person to open it gets the card, so send it only to{' '}
             {sealed.recipientLabel}.
           </Text>
         ) : (
@@ -196,8 +215,6 @@ const styles = StyleSheet.create({
   ends: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' },
   endLabel: { fontFamily: fonts.ui, fontSize: 15, color: colors.mute },
   endTime: { fontFamily: fonts.serif, fontSize: 28, color: colors.ink },
-  envelope: { aspectRatio: 1.5, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 16 },
-  seal: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-  sealText: { fontFamily: fonts.serif, fontSize: 28 },
-  envText: { fontFamily: fonts.serif, fontSize: 20 },
+  day: { padding: 20, gap: 12 },
+  dayCard: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
 });

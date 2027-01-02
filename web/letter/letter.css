@@ -1,14 +1,15 @@
 @font-face{font-family:YoungSerif_400Regular;src:url(fonts/YoungSerif_400Regular.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Figtree_400Regular;src:url(fonts/Figtree_400Regular.woff2) format('woff2');font-display:swap}
+@font-face{font-family:InstrumentSans_400Regular;src:url(fonts/InstrumentSans_400Regular.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Figtree_600SemiBold;src:url(fonts/Figtree_600SemiBold.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Caveat_600SemiBold;src:url(fonts/Caveat_600SemiBold.woff2) format('woff2');font-display:swap}
+@font-face{font-family:InstrumentSans_600SemiBold;src:url(fonts/InstrumentSans_600SemiBold.woff2) format('woff2');font-display:swap}
 @font-face{font-family:CourierPrime_400Regular;src:url(fonts/CourierPrime_400Regular.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Archivo_800ExtraBold;src:url(fonts/Archivo_800ExtraBold.woff2) format('woff2');font-display:swap}
 /* Only the eight letters of "postling", from Bagel Fat One. */
 @font-face{font-family:Wordmark;src:url(fonts/Wordmark.woff2) format('woff2')}
 
 :root{color-scheme:light;--bg:#F3EEE6;--bg2:#EAE2D6;--card:#fff;--ink:#2A2623;--mute:#6B6159;--line:#E2D9CC;--rust:#B5532F;--rust-ink:#FFF9F5;--ochre:#E0A526;
-  --serif:YoungSerif_400Regular,Georgia,serif;--ui:Figtree_400Regular,system-ui,sans-serif;--ui-bold:Figtree_600SemiBold,system-ui,sans-serif}
+  --serif:YoungSerif_400Regular,Georgia,serif;--ui:InstrumentSans_400Regular,system-ui,sans-serif;--ui-bold:InstrumentSans_600SemiBold,system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 var(--ui)}
@@ -82,6 +83,33 @@ button:disabled{opacity:.6;cursor:default}
 footer{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mute);font-size:16px}
 #report{font-size:16px}
 
+/* A handmade card: two sides of one piece of paper. */
+.card{position:relative;width:min(100%,calc((100svh - 250px) / var(--tall)));min-width:min(100%,280px);margin:0 auto;perspective:1400px;cursor:pointer}
+.side{position:absolute;inset:0;display:flex;align-items:center;transition:transform .42s cubic-bezier(.65,0,.35,1),visibility 0s .21s;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.back{transform:rotateY(-180deg)}
+.turned .face{transform:rotateY(180deg)}
+.turned .back{transform:none}
+.cover{position:relative;width:100%;border-radius:4px;overflow:hidden;box-shadow:0 8px 16px rgba(58,40,20,.2)}
+.cover img{display:block;width:100%;height:100%;object-fit:cover}
+.cover span{position:absolute;inset:auto 0 0;padding:44px 16px 14px;background:linear-gradient(transparent,rgba(20,10,5,.78));color:#FBF1E2;font-size:16px;overflow-wrap:anywhere}
+.cover b{font:400 21px/1.2 var(--serif)}
+.back canvas{display:block;width:100%;height:100%;border-radius:4px;box-shadow:0 8px 16px rgba(58,40,20,.2)}
+.spot,.voice{position:absolute;padding:0}
+.voice svg{display:block;width:100%;height:100%;clip-path:inset(0 100% 0 0)}
+.hold{position:absolute;left:0;top:0;height:100%;padding:0;border-radius:50%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hold.on{box-shadow:0 0 0 5px rgba(224,165,38,.45)}
+.card.turned~#turn,.card:not(.turned)~#heartBox .btn{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.tip{text-align:center;font-size:17px}
+
+.addressed{position:relative;border-radius:5px;overflow:hidden}
+.addressed svg{display:block;width:100%}
+.addressed canvas{position:absolute;inset:0;width:100%;height:100%}
+.sheet{width:min(100%,460px);max-width:none;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:22px 20px max(20px,env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);animation:up .3s cubic-bezier(.2,.8,.2,1)}
+.sheet h2{font:400 26px/1.2 var(--serif);margin:0 0 16px}
+.sheet .addressed{margin-bottom:16px}
+.sheet::backdrop{background:rgba(42,38,35,.5)}
+@keyframes up{from{transform:translateY(40%);opacity:0}}
+
 .viewer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#111}
 .viewer img{width:100%;height:100%;object-fit:contain;touch-action:pan-y pinch-zoom;user-select:none}
 .turn{display:flex;align-items:center;gap:4px;white-space:nowrap}
@@ -95,4 +123,4 @@ footer{display:flex;align-items:center;justify-content:center;gap:10px;color:var
 
 #toast{position:fixed;z-index:9;left:50%;bottom:max(24px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 40px);padding:14px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:17px;line-height:1.35;opacity:0;transform:translate(-50%,16px);transition:opacity .25s,transform .25s;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-@media (prefers-reduced-motion:reduce){.landed{animation:none}#toast{transition:none}}
+@media (prefers-reduced-motion:reduce){.landed,.sheet{animation:none}.side{transition:none}#toast{transition:none}}

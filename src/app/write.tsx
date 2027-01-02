@@ -1,172 +1,194 @@
-import * as Haptics from 'expo-haptics';
-import * as Linking from 'expo-linking';
 import { Image } from 'expo-image';
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { BLOCKED_MESSAGE, hasBlockedWord } from '../../convex/wordFilter';
 
 import { Button } from '@/components/Button';
-import { CardBackEditor } from '@/components/CardBackEditor';
-import { EnvelopePreview } from '@/components/EnvelopePreview';
 import { FrontCaption } from '@/components/FrontCaption';
-import { LookSwatch } from '@/components/LookSwatch';
-import { TopBar } from '@/components/TopBar';
-import { VideoViewer } from '@/components/VideoViewer';
-import { arrivalWords, nextMorning, service, type ArrivalChoice, type StoryBlock, type VideoRef } from '@/data';
+import { EnvelopeFront } from '@/components/hand/EnvelopeFront';
+import { HandTable } from '@/components/hand/HandTable';
+import { PenPad } from '@/components/hand/PenPad';
+import { LookSheet, PaperSheet, PassSheet, PhotoSheet, PostmarkSheet, SignSheet, WhenSheet, whenWords, WordsSheet } from '@/components/write/sheets';
+import { afterSheet } from '@/components/Sheet';
+import { VoiceSheet } from '@/components/write/VoiceSheet';
+import { config } from '@/config';
+import { service, type CardItem, type Hand, type ImageRef } from '@/data';
+import { envelopePen, fontSizeOf, heightOf, layoutWords, lineOf, penHex, photoSlot, resized, roomFor } from '@/hand/layout';
+import { CARD_H, ENVELOPE_H, isBlank, LIMITS, PENS, SIGN_STRIP, signStripSpot, textsOf, UNFOLDED_H } from '@/hand/model';
 import { pickPhotos } from '@/lib/photos';
 import { prefs } from '@/lib/prefs';
-import { config } from '@/config';
-import { MAX_VIDEOS, pickVideo, videoCount, VideoProblem } from '@/lib/video';
-import { useDraft } from '@/state/draft';
-import { envelopePatterns, envelopes, inks, papers, sealMarks, seals, storyTypes, type LetterLook } from '@/theme/letterLook';
-import { colors, fonts, radius } from '@/theme/tokens';
+import { MAX_VIDEOS, pickVideo, VideoProblem } from '@/lib/video';
+import { signed, topOf, useDraft } from '@/state/draft';
+import { inks, type LetterLook } from '@/theme/letterLook';
+import { colors, fonts, minTap, radius } from '@/theme/tokens';
 
-const arrivalOptions: { key: string; label: string; choice: () => ArrivalChoice }[] = [
-  { key: 'morning', label: 'Tomorrow 08:00', choice: () => ({ kind: 'tomorrowMorning' }) },
-  // For trying the whole journey in a couple of minutes while testing.
-  { key: 'soon', label: 'In 2 minutes', choice: () => ({ kind: 'at', iso: new Date(Date.now() + 120_000).toISOString() }) },
-  { key: 'now', label: 'Right away', choice: () => ({ kind: 'now' }) },
-];
-
-type Step = 'card' | 'look' | 'send';
-const steps: { key: Step; label: string }[] = [
-  { key: 'card', label: 'The card' },
-  { key: 'look', label: 'Make it yours' },
-  { key: 'send', label: 'Send' },
-];
-
-/** What you can dress, in the order of the tabs. Paper, ink and words dress the letter; the rest the envelope. */
-const parts = [
-  { key: 'envelope', label: 'Envelope', focus: 'envelope' },
-  { key: 'pattern', label: 'Pattern', focus: 'envelope' },
-  { key: 'seal', label: 'Wax', focus: 'envelope' },
-  { key: 'sealMark', label: 'Seal mark', focus: 'envelope' },
-  { key: 'paper', label: 'Paper', focus: 'letter' },
-  { key: 'ink', label: 'Ink', focus: 'letter' },
-  { key: 'storyType', label: 'Letters', focus: 'letter' },
-] as const;
-type Part = (typeof parts)[number]['key'];
-
-type Choice = { key: string; label: string };
-const choicesFor = (part: Part): Choice[] => {
-  const set: Record<string, string | { label: string }> = {
-    envelope: envelopes,
-    pattern: envelopePatterns,
-    seal: seals,
-    sealMark: sealMarks,
-    paper: papers,
-    ink: inks,
-    storyType: storyTypes,
-  }[part] as never;
-  return Object.entries(set).map(([key, v]) => ({ key, label: typeof v === 'string' ? v : v.label }));
-};
-
-/** Write a card in three steps: the card itself, dressing the letter, and when it lands. */
 /** Set once the sender has agreed to the terms on this phone. */
 const TERMS_KEY = 'postling.termsAgreed.v1';
 
+type Step = 'front' | 'card' | 'envelope';
+type Open = 'words' | 'photo' | 'paper' | 'voice' | 'sign' | 'postmark' | 'when' | 'look' | 'pass' | null;
+type NewItem = CardItem extends infer T ? (T extends CardItem ? Omit<T, 'z' | 'w0'> : never) : never;
+
+/** Make a card by hand: pick its front, turn it over and fill the back, then address the envelope. */
 export default function Write() {
-  const { draft, update } = useDraft();
-  const [step, setStep] = useState<Step>('card');
-  const [side, setSide] = useState<'front' | 'back'>('front');
-  const [part, setPart] = useState<Part>('envelope');
-  const [arrivalKey, setArrivalKey] = useState('morning');
-  // Photos or a video picked but still being prepared, shown as placeholders right where they'll go.
-  const [pending, setPending] = useState<{ at: number; count: number; video?: boolean } | null>(null);
-  const [playing, setPlaying] = useState<VideoRef | null>(null);
-  const [frontLoading, setFrontLoading] = useState(false);
+  const { draft, started, update, signature, sign } = useDraft();
+  const { hand, look } = draft;
+  const [step, setStep] = useState<Step>(draft.front || !isBlank(hand) ? 'card' : 'front');
+  const [open, setOpen] = useState<Open>(null);
+  const [past, setPast] = useState<Hand[]>([]);
+  const [sel, setSel] = useState(-1);
+  const [pen, setPen] = useState<number | null>(null);
+  const [lastPen, setLastPen] = useState(hand.reply ? 2 : 0);
+  const [busy, setBusy] = useState('');
+  const [room, setRoom] = useState({ w: 0, h: 0 });
+  const [today] = useState(Date.now);
+  const close = () => setOpen(null);
+  const to = draft.recipientLabel.trim();
 
   // Sign with the name used last time.
   useEffect(() => {
-    if (!draft.senderName) service.myName().then((n) => n && update((d) => (d.senderName ? {} : { senderName: n })));
+    if (!draft.senderName) service.myName().then((n) => n && update((d) => (d.senderName ? {} : { senderName: n })), () => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const pickFront = async () => {
+  /** Every change to the card goes through here, so each one can be taken back. */
+  const change = (next: Hand | ((h: Hand) => Hand)) => {
+    setPast((p) => [...p.slice(-59), hand]);
+    update((d) => ({ hand: typeof next === 'function' ? next(d.hand) : next }));
+  };
+  const undo = () => {
+    const last = past[past.length - 1];
+    if (!last) return;
+    setPast(past.slice(0, -1));
+    setSel(-1);
+    update({ hand: last });
+  };
+  const lay = (h: Hand, i: NewItem): Hand => ({ ...h, items: [...h.items, { ...i, w0: i.w, z: topOf(h) + 1 } as CardItem] });
+  /** Puts things on the card and picks up the last of them, to be moved. */
+  const put = (add: (h: Hand) => Hand) => {
+    change(add);
+    setSel(add(hand).items.length - 1);
+    setPen(null);
+    close();
+  };
+  const taped = (h: Hand) => h.items.filter((i) => i.kind === 'photo' || i.kind === 'drawing' || i.kind === 'video').length;
+  const full = (n = 1) => {
+    if (hand.items.length + n <= LIMITS.items) return false;
+    Alert.alert('The card is full', 'Take something off to make room.');
+    return true;
+  };
+
+  /* ---------- the front ---------- */
+
+  const pickFront = async (from: 'library' | 'camera') => {
     try {
-      const [p] = await pickPhotos({ onPicked: () => setFrontLoading(true) });
+      const [p] = await pickPhotos({ from, onPicked: () => setBusy('front') });
       if (p) update({ front: p });
+    } catch (e) {
+      Alert.alert('Couldn’t get that photo', e instanceof Error ? e.message : 'Please try another one.');
     } finally {
-      setFrontLoading(false);
+      setBusy('');
     }
   };
 
-  const addPhotos = async (at: number) => {
+  /* ---------- the back ---------- */
+
+  const addPhotos = async (from: 'library' | 'camera') => {
+    if (full()) return;
     try {
-      const ps = await pickPhotos({ multiple: true, onPicked: (count) => setPending({ at, count }) });
-      if (!ps.length) return;
-      // Each photo starts full width; the person pairs them up on the card if they like.
-      const blocks: StoryBlock[] = ps.map((image) => ({ kind: 'photo', image }));
-      update((d) => ({ story: [...d.story.slice(0, at), ...blocks, ...d.story.slice(at)] }));
-    } catch {
-      Alert.alert('Couldn’t add those photos', 'Please try again.');
+      const ps = await pickPhotos({ from, max: 4, onPicked: () => setBusy('Getting it ready…') });
+      if (!ps.length || full(ps.length)) return;
+      put((h) =>
+        ps.reduce((n, image) => {
+          const [x, y, r] = photoSlot(taped(n));
+          return lay(n, { kind: 'photo', image, x, y, r, w: 60 });
+        }, h),
+      );
+    } catch (e) {
+      Alert.alert('Couldn’t add that', e instanceof Error ? e.message : 'Please try again.');
     } finally {
-      setPending(null);
+      setBusy('');
     }
   };
 
-  const addVideo = async (at: number) => {
-    if (videoCount(draft.story) >= MAX_VIDEOS) {
-      Alert.alert('That’s plenty of film', `A card holds up to ${MAX_VIDEOS} videos. Remove one to add another.`);
-      return;
-    }
+  const addVideo = async () => {
+    if (hand.items.filter((i) => i.kind === 'video' && !i.lock).length >= MAX_VIDEOS) return Alert.alert('That’s plenty of film', `A card holds up to ${MAX_VIDEOS} videos.`);
+    if (full()) return;
     try {
-      const video = await pickVideo(() => setPending({ at, count: 1, video: true }));
-      if (video) update((d) => ({ story: [...d.story.slice(0, at), { kind: 'video', video }, ...d.story.slice(at)] }));
+      const video = await pickVideo(() => setBusy('Getting your video ready…'));
+      if (!video) return;
+      put((h) => {
+        const [x, y, r] = photoSlot(taped(h));
+        return lay(h, { kind: 'video', video, x, y, r, w: 60 });
+      });
     } catch (e) {
       Alert.alert('Couldn’t add that video', e instanceof VideoProblem ? e.message : 'Please try again, or pick another one.');
     } finally {
-      setPending(null);
+      setBusy('');
     }
   };
 
-  // With larger text, fewer and wider choices per row, so their names still fit.
-  const { fontScale } = useWindowDimensions();
-  const choiceWidth = 76 * Math.min(2, Math.max(1, fontScale));
-
-  const setLook = (k: keyof LetterLook, v: string) => {
-    if (draft.look[k] === v) return;
-    Haptics.selectionAsync().catch(() => {});
-    update((d) => ({ look: { ...d.look, [k]: v } }));
+  const addWords = (text: string) => {
+    const at = hand.items[sel];
+    if (at?.kind === 'words') {
+      change({ ...hand, items: hand.items.map((i) => (i === at ? { ...at, text, crossed: [] } : i)) });
+      return close();
+    }
+    if (full()) return;
+    put((h) => {
+      // As big as it can be and still leave room: a long note is set smaller.
+      const size = text.length > 110 ? 5 : 6.4;
+      const { h: high } = layoutWords(text, look.storyType, size, 80);
+      const n = h.items.filter((i) => i.kind === 'words').length;
+      return lay(h, { kind: 'words', text, size, type: look.storyType, crossed: [], ...roomFor(h, 80, high), w: 80, r: n % 2 ? 1.2 : -1.2 });
+    });
   };
 
-  const cardReady = draft.senderName.trim().length > 0 && draft.recipientLabel.trim().length > 0 && !!draft.front;
-  const missing = !draft.recipientLabel.trim()
-    ? 'who it’s for'
-    : !draft.senderName.trim()
-      ? 'your name'
-      : !draft.front
-        ? 'a front photo'
-        : null;
+  const addPaper = (image: ImageRef, drawing: boolean) => {
+    if (full()) return;
+    put((h) => {
+      const tall = Math.min(4, image.height / image.width);
+      const w = Math.min(drawing ? 60 : 72, 70 / tall);
+      return lay(h, { kind: drawing ? 'drawing' : 'writing', image, ...roomFor(h, w, w * tall), w, r: drawing ? 2 : -2 });
+    });
+  };
 
-  // Each step starts at the top, so the envelope is in view when you dress it.
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  useEffect(() => {
-    scroller.current?.scrollTo({ y: 0, animated: false });
-  }, [step]);
+  const select = (i: number) => {
+    setSel(i);
+    if (i >= 0) setPen(null);
+  };
 
-  const next = () => {
-    if (step === 'card') {
-      if (!cardReady) {
-        Alert.alert('Almost there', `Add ${missing} first.`);
-        return;
-      }
-      setStep('look');
-    } else if (step === 'look') setStep('send');
+  const item = hand.items[sel];
+  const alter = (next: CardItem) => change({ ...hand, items: hand.items.map((i) => (i === item ? next : i)) });
+  const nudge = isBlank(hand) && !hand.reply ? `What would you tell ${to || 'them'} if they were in the kitchen right now?` : null;
+
+  const toEnvelope = () => {
+    if (pen !== null || sel >= 0) {
+      setPen(null);
+      return setSel(-1);
+    }
+    if (!to) return Alert.alert('Who is it for?', 'Write their name at the top of the card.');
+    if (!draft.senderName.trim()) return Alert.alert('Who is it from?', 'Write your name at the top, so they know.');
+    if (!draft.front) return Alert.alert('It has no front yet', 'Pick the photo they see first.', [{ text: 'Pick the front', onPress: () => setStep('front') }]);
+    if (isBlank(hand)) return Alert.alert('The back is still empty', hand.reply ? 'Write something on it first.' : 'Put something on the card first. A line with the pen is enough.');
+    setStep('envelope');
   };
 
   const seal = () => {
-    const words = [draft.senderName, draft.recipientLabel, ...draft.story.flatMap((b) => (b.kind === 'text' ? [b.text] : []))];
-    if (words.some(hasBlockedWord)) {
-      Alert.alert('Not this time', BLOCKED_MESSAGE);
-      return;
-    }
+    if ([draft.senderName, draft.recipientLabel, ...textsOf(hand)].some(hasBlockedWord)) return Alert.alert('Not this time', BLOCKED_MESSAGE);
+    if (draft.signing)
+      return Alert.alert('It’s still going round', 'The link you sent for signing is still open. Take the card back first, so nobody’s line is lost.', [
+        { text: 'Take it back', onPress: () => setOpen('pass') },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
     // Before the first letter, the sender agrees to the terms (App Review guideline 1.2).
     if (prefs.get(TERMS_KEY) !== '1') {
-      Alert.alert(
+      return Alert.alert(
         'Before your first letter',
         'Postling is for kind letters to people you know. By sending, you agree to the terms: no harassment, hate, nudity, violence or anything you don’t have the right to share. Letters that break them are removed, and so are senders who keep breaking them.',
         [
@@ -181,269 +203,381 @@ export default function Write() {
           },
         ],
       );
-      return;
     }
-    const chosen = arrivalOptions.find((o) => o.key === arrivalKey)!.choice();
-    update({ arrival: chosen, story: draft.story.filter((b) => b.kind !== 'text' || b.text.trim()) });
     router.push('/send');
   };
 
-  const landsAt = arrivalKey === 'morning' ? arrivalWords(nextMorning().toISOString()) : arrivalKey === 'soon' ? 'in 2 minutes' : 'right away';
-  const focus = parts.find((p) => p.key === part)!.focus;
-  const env = envelopes[draft.look.envelope];
+  const leave = () => router.dismissTo('/');
+  const measure = (e: { nativeEvent: { layout: { width: number; height: number } } }) => setRoom({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
+  const cardWidth = Math.max(0, Math.min(room.w, (room.h * 100) / hand.h));
+  const envWidth = Math.max(0, Math.min(room.w, (room.h * 100) / ENVELOPE_H));
+
+  const sheets = (
+    <>
+      {open === 'words' && <WordsSheet was={item?.kind === 'words' ? item.text : undefined} onClose={close} onDone={addWords} />}
+      {open === 'photo' && (
+        <PhotoSheet
+          onClose={close}
+          onPick={(from) => {
+            close();
+            afterSheet(() => addPhotos(from));
+          }}
+          onVideo={() => {
+            close();
+            afterSheet(addVideo);
+          }}
+        />
+      )}
+      {open === 'paper' && <PaperSheet look={look} onClose={close} onDone={addPaper} />}
+      {open === 'voice' && (
+        <VoiceSheet look={look} from={draft.senderName} onClose={close} onDone={(v) => put((h) => lay(h, { kind: 'voice', audio: v.uri, seconds: v.seconds, wave: v.wave, ...roomFor(h, 50, 17), w: 50, r: 0 }))} />
+      )}
+      {open === 'sign' && (
+        <SignSheet
+          onClose={close}
+          onDone={(s) => {
+            sign(s);
+            change((h) => signed(h, s));
+            close();
+          }}
+        />
+      )}
+      {open === 'postmark' && (
+        <PostmarkSheet
+          draft={draft}
+          onClose={close}
+          onDone={(place, weather) => {
+            update((d) => ({ hand: { ...d.hand, place: place || undefined, weather: weather || undefined } }));
+            close();
+          }}
+        />
+      )}
+      {open === 'when' && (
+        <WhenSheet
+          draft={draft}
+          onClose={close}
+          onPick={(when, openWhen) => {
+            update((d) => ({ when, hand: { ...d.hand, openWhen } }));
+            close();
+          }}
+        />
+      )}
+      {open === 'look' && (
+        <LookSheet
+          draft={draft}
+          onClose={close}
+          onLook={(k: keyof LetterLook, v) =>
+            update((d) => ({
+              look: { ...d.look, [k]: v },
+              // New letters are for what's typed already, too.
+              ...(k === 'storyType' ? { hand: { ...d.hand, items: d.hand.items.map((i) => (i.kind === 'words' && !i.lock ? { ...i, type: v, size: refit(i, v) } : i)) } } : {}),
+            }))
+          }
+        />
+      )}
+      {open === 'pass' && (
+        <PassSheet
+          draft={draft}
+          onClose={close}
+          onStart={(signing) => update({ signing })}
+          onBack={(lines) => {
+            if (lines.length)
+              change((h) =>
+                lines.slice(0, SIGN_STRIP.max).reduce<Hand>(
+                  (n, l, i) => lay(n, { kind: 'sign', paths: l.lines.map((x) => x.d), box: [0, 0, SIGN_STRIP.w, SIGN_STRIP.h], hex: penHex(l.lines[0]?.c ?? 0, look), by: l.name, ...signStripSpot(i) }),
+                  { ...h, h: UNFOLDED_H },
+                ),
+              );
+            update({ signing: undefined });
+            close();
+            if (lines.length) setStep('card');
+          }}
+        />
+      )}
+    </>
+  );
+
+  /* ---------- what's on the table ---------- */
+
+  if (step === 'front')
+    return (
+      <Ground color={colors.desk} left={{ label: 'Not now', onPress: leave }}>
+        <Text style={styles.h1} accessibilityRole="header">{draft.front ? 'The front' : 'Pick the front'}</Text>
+        <View style={styles.middle} onLayout={measure}>
+          <Pressable
+            onPress={() => pickFront('library')}
+            style={[styles.front, { width: Math.min(room.w, (room.h * 100) / CARD_H), aspectRatio: 100 / CARD_H }, !draft.front && styles.empty]}
+            accessibilityRole="button"
+            accessibilityLabel={draft.front ? 'The front of your card. Tap to choose another photo' : 'Choose the front photo'}>
+            {busy ? (
+              <ActivityIndicator color={colors.rust} size="large" accessibilityLabel="Getting the photo ready" />
+            ) : draft.front ? (
+              <>
+                <Image source={{ uri: draft.front.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                <FrontCaption from={draft.senderName} to={draft.recipientLabel} />
+              </>
+            ) : (
+              <Text style={styles.hint}>One photo, the first thing they see.</Text>
+            )}
+          </Pressable>
+        </View>
+        <View style={styles.foot}>
+          {draft.front ? (
+            <>
+              <Button label="Turn it over" tone="rust" onPress={() => setStep('card')} />
+              <View style={styles.pair}>
+                <Button label="Another photo" tone="ghost" style={styles.half} onPress={() => pickFront('library')} />
+                <Button label="Take a photo" tone="ghost" style={styles.half} onPress={() => pickFront('camera')} />
+              </View>
+            </>
+          ) : (
+            <>
+              <Button label="Choose a photo" tone="rust" onPress={() => pickFront('library')} />
+              <Button label="Take a photo" tone="ghost" onPress={() => pickFront('camera')} />
+            </>
+          )}
+        </View>
+      </Ground>
+    );
+
+  if (step === 'envelope')
+    return (
+      <Ground
+        color={colors.table}
+        left={{ label: 'Back to the card', onPress: () => setStep('card') }}
+        right={{ label: 'Undo', onPress: () => update((d) => ({ hand: { ...d.hand, addr: d.hand.addr.slice(0, -1) } })), disabled: !hand.addr.length }}>
+        <Text style={styles.h1} accessibilityRole="header">Address it to {to}</Text>
+        <View style={styles.middle} onLayout={measure}>
+          {envWidth > 0 && (
+            <EnvelopeFront look={look} to={to} sentAt={today} outside={hand} stamp={draft.front ?? undefined} width={envWidth}>
+              <PenPad
+                w={100}
+                h={ENVELOPE_H}
+                u={envWidth / 100}
+                hex={envelopePen(look)}
+                label="The envelope, to write on"
+                onLine={(p) => update((d) => ({ hand: { ...d.hand, addr: [...d.hand.addr, { c: 0, d: lineOf(p) }] } }))}
+              />
+            </EnvelopeFront>
+          )}
+        </View>
+        <Text style={[styles.tip, { paddingBottom: 12 }]}>Write on it with your finger: a name, a doodle.</Text>
+        <View style={styles.foot}>
+          <View style={styles.grid}>
+            <Tile
+              label="Stamp"
+              detail={hand.stamp ? 'Your own' : 'From your photos'}
+              onPress={async () => {
+                const [stamp] = await pickPhotos().catch(() => []);
+                if (stamp) update((d) => ({ hand: { ...d.hand, stamp } }));
+              }}
+            />
+            <Tile label={hand.place || 'Postmark'} detail={hand.place ? 'Postmark' : 'Where you wrote it'} onPress={() => setOpen('postmark')} />
+            <Tile label={whenWords(draft)} detail="When to open it" onPress={() => setOpen('when')} />
+            <Tile label="Make it yours" detail="Envelope, wax, paper" onPress={() => setOpen('look')} />
+          </View>
+          {!hand.reply && <Button label={draft.signing ? 'Who has signed it?' : 'Let others sign it first'} tone="ghost" onPress={() => setOpen('pass')} />}
+          <Button label="Put the card in and seal it" tone="rust" onPress={seal} />
+        </View>
+        {sheets}
+      </Ground>
+    );
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
-      <TopBar title="Write a card" close={step === 'card'} onBack={step === 'card' ? undefined : () => setStep(step === 'send' ? 'look' : 'card')} />
-      <Steps current={step} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView ref={scroller} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-          {step === 'card' && (
-            <>
-              {/* The address, written on a strip of the envelope */}
-              <View style={[styles.address, { backgroundColor: env.base }]}>
-                <View style={styles.addrRow}>
-                  <Text style={[styles.addrLabel, { color: env.onColor }]}>To</Text>
-                  <TextInput
-                    value={draft.recipientLabel}
-                    onChangeText={(t) => update({ recipientLabel: t })}
-                    placeholder="Grandma, Jonas, an old friend"
-                    placeholderTextColor={env.onColor + 'D9'}
-                    style={[styles.addrInput, styles.addrTo, { color: env.onColor }]}
-                    maxLength={40}
-                    returnKeyType="done"
-                    accessibilityLabel="Who it’s for"
-                  />
-                </View>
-                <View style={[styles.addrRule, { backgroundColor: env.onColor }]} />
-                <View style={styles.addrRow}>
-                  <Text style={[styles.addrLabel, { color: env.onColor }]}>From</Text>
-                  <TextInput
-                    value={draft.senderName}
-                    onChangeText={(t) => update({ senderName: t })}
-                    placeholder="Your name"
-                    placeholderTextColor={env.onColor + 'D9'}
-                    style={[styles.addrInput, { color: env.onColor }]}
-                    maxLength={40}
-                    autoComplete="given-name"
-                    returnKeyType="done"
-                    accessibilityLabel="Your name"
-                  />
-                </View>
-              </View>
-
-              <View style={styles.sides} accessibilityRole="tablist">
-                {(['front', 'back'] as const).map((s) => (
-                  <Pressable
-                    key={s}
-                    onPress={() => setSide(s)}
-                    style={[styles.sideTab, side === s && styles.sideOn]}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: side === s }}>
-                    <Text style={[styles.sideText, side === s && styles.sideTextOn]}>{s === 'front' ? 'Front' : 'Back'}</Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              {side === 'front' ? (
-                <>
-                  <Pressable onPress={pickFront} style={[styles.front, !draft.front && styles.frontEmpty]} accessibilityRole="button" accessibilityLabel={draft.front ? 'Change the front photo' : 'Choose the front photo'}>
-                    {frontLoading ? (
-                      <ActivityIndicator color={colors.rust} size="large" accessibilityLabel="Getting the photo ready" />
-                    ) : draft.front ? (
-                      <>
-                        <Image source={{ uri: draft.front.uri }} style={styles.frontImg} contentFit="cover" />
-                        <FrontCaption from={draft.senderName} to={draft.recipientLabel} />
-                        <View style={styles.change}>
-                          <Text style={styles.changeText}>Change</Text>
-                        </View>
-                      </>
-                    ) : (
-                      <>
-                        <Text style={styles.frontTitle}>The front</Text>
-                        <Text style={styles.frontHint}>One photo, the first thing they see. Tap to choose it.</Text>
-                      </>
-                    )}
-                  </Pressable>
-                  {draft.front && (
-                    <Button label="Turn it over" tone="ghost" onPress={() => setSide('back')} accessibilityLabel="Turn the card over to write the back" />
-                  )}
-                </>
-              ) : (
-                <CardBackEditor
-                  story={draft.story}
-                  pending={pending}
-                  look={draft.look}
-                  senderName={draft.senderName}
-                  onChange={(story) => update({ story })}
-                  onPlay={setPlaying}
-                  onAdd={(kind, at) =>
-                    kind === 'photos' ? addPhotos(at) : kind === 'video' ? addVideo(at) : router.push({ pathname: '/handwriting', params: { at: String(at) } })
-                  }
-                />
-              )}
-            </>
+    <Ground
+      color={colors.desk}
+      left={{ label: started ? 'Save for later' : 'Not now', onPress: leave }}
+      right={{ label: 'Undo', onPress: undo, disabled: !past.length }}>
+      {hand.reply ? (
+        <Text style={[styles.h1, { paddingBottom: 10 }]} accessibilityRole="header">Write back to {to}</Text>
+      ) : (
+        <View style={styles.names}>
+          {draft.front && (
+            <Pressable onPress={() => setStep('front')} style={({ pressed }) => [styles.frontThumb, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Back to the front of the card">
+              <Image source={{ uri: draft.front.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            </Pressable>
           )}
-
-          {step === 'look' && (
-            <>
-              <EnvelopePreview look={draft.look} senderName={draft.senderName} recipientLabel={draft.recipientLabel} focus={focus} />
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.partTabs} accessibilityRole="tablist">
-                {parts.map((p) => (
-                  <Pressable
-                    key={p.key}
-                    onPress={() => setPart(p.key)}
-                    style={[styles.partTab, part === p.key && styles.partOn]}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: part === p.key }}>
-                    <Text style={[styles.partText, part === p.key && styles.partTextOn]}>
-                      {p.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-              <View style={styles.choices} accessibilityRole="radiogroup">
-                {choicesFor(part).map((c) => {
-                  const on = (draft.look[part] ?? 'plain') === c.key;
-                  return (
-                    <Pressable
-                      key={c.key}
-                      onPress={() => setLook(part, c.key)}
-                      style={[styles.choice, { width: choiceWidth }]}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={c.label}>
-                      <View style={[styles.dot, on && styles.dotOn]}>
-                        <LookSwatch part={part} value={c.key} look={draft.look} initial={(draft.senderName.trim()[0] ?? 'D').toUpperCase()} />
-                      </View>
-                      <Text style={[styles.choiceLabel, on && styles.choiceLabelOn]}>
-                        {c.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
-          )}
-
-          {step === 'send' && (
-            <>
-              <EnvelopePreview look={draft.look} senderName={draft.senderName} recipientLabel={draft.recipientLabel} focus="envelope" />
-              <Text style={styles.h2} accessibilityRole="header">
-                When does it land with {draft.recipientLabel.trim()}?
-              </Text>
-              <View style={styles.whenList} accessibilityRole="radiogroup">
-                {arrivalOptions.map((o) => {
-                  const on = o.key === arrivalKey;
-                  return (
-                    <Pressable key={o.key} onPress={() => setArrivalKey(o.key)} style={[styles.when, on && styles.whenOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-                      <Text style={[styles.whenText, on && styles.whenTextOn]}>{o.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <Text style={styles.note}>It lands {landsAt}. They can see it’s coming, but it stays sealed until then.</Text>
-            </>
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
-      <View style={styles.footer}>
-        {step === 'send' ? (
-          <Button label="Seal it" tone="rust" onPress={seal} />
-        ) : (
-          <Button label={step === 'card' ? 'Next: make it yours' : 'Next: when it lands'} tone="ink" onPress={next} />
+          <Name label="To" value={draft.recipientLabel} onChange={(t) => update({ recipientLabel: t })} placeholder="who is it for?" grow={3} />
+          <Name label="From" value={draft.senderName} onChange={(t) => update({ senderName: t })} placeholder="you" grow={2} />
+        </View>
+      )}
+      <View style={styles.middle} onLayout={measure}>
+        {cardWidth > 0 && (
+          <HandTable hand={hand} look={look} from={draft.senderName} width={cardWidth} sel={sel} onSelect={select} pen={pen} onChange={change} onSign={() => (signature ? change((h) => signed(h, signature)) : setOpen('sign'))} nudge={nudge} />
         )}
       </View>
-      <VideoViewer video={playing} onClose={() => setPlaying(null)} canSave={false} />
+      {busy && busy !== 'front' ? (
+        <View style={styles.busy} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={colors.ink} />
+          <Text style={styles.tip}>{busy}</Text>
+        </View>
+      ) : pen !== null ? (
+        <View style={styles.tools}>
+          <View style={styles.pens} accessibilityRole="radiogroup">
+            {PENS.map((p, c) => (
+              <Pressable
+                key={p}
+                onPress={() => {
+                  setPen(c);
+                  setLastPen(c);
+                }}
+                style={styles.penHit}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: pen === c }}
+                accessibilityLabel={`${inks[p].label} ink`}>
+                <View style={[styles.penDot, { backgroundColor: penHex(c, look) }, pen === c && styles.penOn]} />
+              </Pressable>
+            ))}
+          </View>
+          {hand.reply && hand.h < UNFOLDED_H ? (
+            <Button label="Fold out more paper" tone="ghost" onPress={() => change((h) => ({ ...h, h: UNFOLDED_H }))} />
+          ) : (
+            <Text style={styles.tip}>Write anywhere, also across a photo.</Text>
+          )}
+        </View>
+      ) : item ? (
+        <View style={styles.tools}>
+          <View style={styles.chips}>
+            {item.kind === 'words' && <Chip label="Edit" onPress={() => setOpen('words')} />}
+            <Chip label="−" say="Smaller" onPress={() => alter(resized(item, item.w * 0.87))} />
+            <Chip label="+" say="Bigger" onPress={() => alter(resized(item, item.w * 1.15))} />
+            <Chip label="Tilt" onPress={() => alter({ ...item, r: +(item.r + (item.r >= 9 ? -18 : 3)).toFixed(1) })} />
+            <Chip
+              label="Remove"
+              onPress={() => {
+                change({ ...hand, items: hand.items.filter((i) => i !== item) });
+                setSel(-1);
+              }}
+            />
+          </View>
+          <Text style={styles.tip}>{item.kind === 'words' ? 'Tap a word to cross it out.' : 'Drag the corner to turn it and change its size.'}</Text>
+        </View>
+      ) : (
+        <View style={[styles.tools, styles.bar]}>
+          <Tool icon="pen" label="Pen" onPress={() => setPen(lastPen)} />
+          <Tool icon="words" label="Words" onPress={() => setOpen('words')} />
+          <Tool icon="photo" label="Photo" onPress={() => setOpen('photo')} />
+          <Tool icon="paper" label="Paper" onPress={() => setOpen('paper')} />
+          <Tool
+            icon="voice"
+            label="Voice"
+            onPress={() =>
+              hand.items.filter((i) => i.kind === 'voice' && !i.lock).length >= LIMITS.voices ? Alert.alert('That’s plenty of talking', `A card holds up to ${LIMITS.voices} voices. Take one off to add another.`) : setOpen('voice')
+            }
+          />
+        </View>
+      )}
+      <View style={styles.foot}>
+        <Button label={pen !== null ? 'Put the pen down' : item ? 'Done' : 'Now the envelope'} tone={pen !== null || item ? 'ink' : 'rust'} onPress={toEnvelope} />
+      </View>
+      {sheets}
+    </Ground>
+  );
+}
+
+/** Words in other letters, kept about as high as they were: a wide typewriter would otherwise run off the card. */
+function refit(i: Extract<CardItem, { kind: 'words' }>, type: string): number {
+  const was = heightOf(i);
+  let size = (i.size * fontSizeOf(i.type, 1)) / fontSizeOf(type, 1);
+  while (size > 2 && layoutWords(i.text, type, size, i.w).h > was * 1.25) size *= 0.95;
+  return size;
+}
+
+type Corner = { label: string; onPress: () => void; disabled?: boolean };
+function Ground({ color, left, right, children }: { color: string; left: Corner; right?: Corner; children: ReactNode }) {
+  return (
+    <SafeAreaView style={[styles.fill, { backgroundColor: color }]}>
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.top}>
+          {[left, right].map((c, i) =>
+            c ? (
+              <Pressable key={i} onPress={c.onPress} disabled={c.disabled} style={[styles.corner, c.disabled && { opacity: 0.4 }]} accessibilityRole="button" accessibilityState={{ disabled: !!c.disabled }}>
+                <Text style={styles.cornerText}>{c.label}</Text>
+              </Pressable>
+            ) : null,
+          )}
+        </View>
+        {children}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-function Steps({ current }: { current: Step }) {
-  const at = steps.findIndex((s) => s.key === current);
-  // Three names side by side don't fit with larger text; then only the current one shows.
-  const big = useWindowDimensions().fontScale > 1.3;
+function Name({ label, value, onChange, placeholder, grow }: { label: string; value: string; onChange: (t: string) => void; placeholder: string; grow: number }) {
   return (
-    <View style={styles.stepsWrap} accessible accessibilityLabel={`Step ${at + 1} of 3: ${steps[at].label}`}>
-      <View style={styles.steps}>
-      {steps.map((s, i) => (
-        <View key={s.key} style={styles.stepItem}>
-          <View style={[styles.stepBar, i <= at && styles.stepBarOn]} />
-          {!big && (
-            <Text style={[styles.stepText, i === at && styles.stepTextOn]} numberOfLines={1}>
-              {s.label}
-            </Text>
-          )}
-        </View>
-      ))}
-      </View>
-      {big && <Text style={[styles.stepText, styles.stepTextOn]}>{`${at + 1} of 3: ${steps[at].label}`}</Text>}
+    <View style={[styles.name, { flexGrow: grow, flexBasis: grow * 20 }]}>
+      <Text style={styles.nameLabel}>{label}</Text>
+      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#6B5A43" maxLength={40} returnKeyType="done" style={styles.nameInput} accessibilityLabel={label === 'To' ? 'Who it’s for' : 'Your name'} />
     </View>
   );
 }
 
+const Tile = ({ label, detail, onPress }: { label: string; detail: string; onPress: () => void }) => (
+  <Pressable onPress={onPress} style={({ pressed }) => [styles.tile, pressed && styles.pressed]} accessibilityRole="button">
+    <Text style={styles.tileLabel} numberOfLines={2}>{label}</Text>
+    <Text style={styles.tileDetail}>{detail}</Text>
+  </Pressable>
+);
+
+const Chip = ({ label, say, onPress }: { label: string; say?: string; onPress: () => void }) => (
+  <Pressable onPress={onPress} style={({ pressed }) => [styles.chip, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={say ?? label}>
+    <Text style={styles.chipText}>{label}</Text>
+  </Pressable>
+);
+
+const icons = {
+  pen: 'M4 20l1-4.5L16 4.5 19.5 8 8.5 19zM13.5 7l3.5 3.5',
+  words: 'M5 6h14M12 6v13M9 19h6',
+  photo: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01',
+  paper: 'M6 3h8l4 4v14H6zM14 3v4h4M9 13c1.5-2 3 2 4.5 0s1.5 0 1.5 0M9 17h4',
+  voice: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4',
+};
+const Tool = ({ icon, label, onPress }: { icon: keyof typeof icons; label: string; onPress: () => void }) => (
+  <Pressable onPress={onPress} style={({ pressed }) => [styles.tool, pressed && styles.pressed]} accessibilityRole="button">
+    <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={colors.ink} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <Path d={icons[icon]} />
+    </Svg>
+    <Text style={styles.toolText} maxFontSizeMultiplier={1.3}>{label}</Text>
+  </Pressable>
+);
+
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  page: { padding: 20, gap: 18, paddingBottom: 40 },
-  stepsWrap: { gap: 6, paddingHorizontal: 20, paddingBottom: 4 },
-  steps: { flexDirection: 'row', gap: 8 },
-  stepItem: { flex: 1, gap: 6 },
-  stepBar: { height: 4, borderRadius: 2, backgroundColor: colors.line },
-  stepBarOn: { backgroundColor: colors.rust },
-  stepText: { fontFamily: fonts.uiMedium, fontSize: 13, color: colors.mute },
-  stepTextOn: { color: colors.ink, fontFamily: fonts.uiSemiBold },
+  fill: { flex: 1 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 },
+  corner: { minHeight: minTap, paddingHorizontal: 10, justifyContent: 'center' },
+  cornerText: { fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink },
+  h1: { fontFamily: fonts.serif, fontSize: 27, lineHeight: 34, color: colors.ink, paddingHorizontal: 22, paddingBottom: 4 },
+  middle: { flex: 1, minHeight: 120, marginHorizontal: 20, marginVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  foot: { paddingHorizontal: 20, paddingBottom: 10, gap: 10 },
+  tip: { fontFamily: fonts.ui, fontSize: 16, lineHeight: 22, color: colors.ink, textAlign: 'center', paddingHorizontal: 20 },
+  hint: { fontFamily: fonts.ui, fontSize: 18, lineHeight: 25, color: colors.ink, textAlign: 'center' },
+  front: { borderRadius: 4, overflow: 'hidden', backgroundColor: '#F5E9D3', alignItems: 'center', justifyContent: 'center' },
+  empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: '#A88C63', padding: 32 },
+  pair: { flexDirection: 'row', gap: 10 },
+  half: { flex: 1, paddingHorizontal: 10 },
 
-  address: { borderRadius: radius.lg, paddingHorizontal: 18, paddingVertical: 10 },
-  addrRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
-  addrLabel: { fontFamily: fonts.uiSemiBold, fontSize: 15, minWidth: 44, flexShrink: 0 },
-  addrInput: { flex: 1, fontFamily: fonts.ui, fontSize: 18, paddingVertical: 8 },
-  addrTo: { fontFamily: fonts.serif, fontSize: 22 },
-  addrRule: { height: 1, opacity: 0.25 },
+  frontThumb: { width: 44, height: 50, borderWidth: 2, borderColor: '#FFFFFF', transform: [{ rotate: '-3deg' }] },
+  names: { flexDirection: 'row', gap: 14, paddingHorizontal: 20 },
+  name: { flexShrink: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8, borderBottomWidth: 1.5, borderBottomColor: '#A88C63' },
+  nameLabel: { fontFamily: fonts.uiMedium, fontSize: 16, color: '#5B4B36' },
+  nameInput: { flex: 1, minWidth: 0, minHeight: minTap, fontFamily: fonts.serif, fontSize: 21, color: colors.ink, paddingVertical: 4 },
 
-  sides: { flexDirection: 'row', backgroundColor: colors.bg2, borderRadius: radius.md, padding: 4, alignSelf: 'center' },
-  sideTab: { minHeight: 44, minWidth: 110, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  sideOn: { backgroundColor: colors.card, shadowColor: '#2A2623', shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  sideText: { fontFamily: fonts.uiSemiBold, fontSize: 16, color: colors.mute },
-  sideTextOn: { color: colors.ink },
+  tools: { minHeight: 88, justifyContent: 'center', gap: 8, paddingBottom: 10 },
+  bar: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingHorizontal: 16 },
+  tool: { flex: 1, maxWidth: 84, minHeight: 66, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radius.md, backgroundColor: '#F7EBD6' },
+  toolText: { fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.ink },
+  pens: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  penHit: { width: 54, height: 48, alignItems: 'center', justifyContent: 'center' },
+  penDot: { width: 34, height: 34, borderRadius: 17 },
+  penOn: { borderWidth: 4, borderColor: colors.card, transform: [{ scale: 1.2 }] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 16 },
+  chip: { minHeight: minTap, minWidth: 54, paddingHorizontal: 15, borderRadius: 24, backgroundColor: '#F7EBD6', alignItems: 'center', justifyContent: 'center' },
+  chipText: { fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink },
+  busy: { minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  pressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
 
-  front: {
-    aspectRatio: 4 / 5,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-    backgroundColor: colors.bg2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#2A2623',
-    shadowOpacity: 0.14,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
-  },
-  frontEmpty: { borderWidth: 1.5, borderColor: colors.line, borderStyle: 'dashed', padding: 32, gap: 8 },
-  frontTitle: { fontFamily: fonts.serif, fontSize: 26, color: colors.ink },
-  frontHint: { fontFamily: fonts.ui, fontSize: 17, color: colors.mute, textAlign: 'center' },
-  frontImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  change: { position: 'absolute', right: 12, top: 12, backgroundColor: 'rgba(42,38,35,.72)', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },
-  changeText: { fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.bg },
-
-  partTabs: { gap: 8, paddingVertical: 2 },
-  partTab: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: colors.bg2 },
-  partOn: { backgroundColor: colors.ink },
-  partText: { fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.ink },
-  partTextOn: { color: colors.bg },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, justifyContent: 'center', paddingTop: 6 },
-  choice: { alignItems: 'center', gap: 6, width: 76 },
-  dot: { width: 72, height: 72, borderRadius: radius.md, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  dotOn: { borderColor: colors.ink, transform: [{ scale: 1.05 }] },
-  choiceLabel: { fontFamily: fonts.uiMedium, fontSize: 13, color: colors.mute, textAlign: 'center' },
-  choiceLabelOn: { color: colors.ink, fontFamily: fonts.uiSemiBold },
-
-  h2: { fontFamily: fonts.serif, fontSize: 22, color: colors.ink },
-  whenList: { gap: 10 },
-  when: { minHeight: 56, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 18, justifyContent: 'center' },
-  whenOn: { borderColor: colors.ink, borderWidth: 2.5 },
-  whenText: { fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink },
-  whenTextOn: {},
-  note: { fontFamily: fonts.ui, fontSize: 16, color: colors.mute },
-  footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.bg },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { flexGrow: 1, flexBasis: '45%', minHeight: 62, borderRadius: radius.md, backgroundColor: '#F3E3CC', paddingHorizontal: 15, paddingVertical: 9, justifyContent: 'center' },
+  tileLabel: { fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink },
+  tileDetail: { fontFamily: fonts.ui, fontSize: 15, color: '#5B4B36' },
 });

@@ -8,8 +8,23 @@ export const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 /** How many more phones and browsers one private link can open. */
 const MAX_EXTRA_DEVICES = 4;
 
-/** Every picture on the card in reading order: photos, handwriting and the stills of videos. */
-export function imagesOf({ front, story }: Pick<Doc<'cards'>, 'front' | 'story'>) {
+type Back = Pick<Doc<'backs'>, 'h' | 'items' | 'ink'>;
+/** Everything on a card: the front, and either a story or the back of a handmade one. */
+export type Contents = Pick<Doc<'cards'>, 'front' | 'story' | 'outside'> & { back: Back | null };
+
+/** Fetches what's on the card, back and all. */
+export async function contentsOf(ctx: QueryCtx, c: Doc<'cards'>): Promise<Contents> {
+  const back = c.outside
+    ? await ctx.db
+        .query('backs')
+        .withIndex('by_card', (q) => q.eq('cardId', c._id))
+        .unique()
+    : null;
+  return { front: c.front, story: c.story, outside: c.outside, back };
+}
+
+/** Every picture on the card in reading order: photos, drawings, handwriting, the stills of videos, and the stamp last. */
+export function imagesOf({ front, story, outside, back }: Contents) {
   return [
     front,
     ...story.flatMap((b) => {
@@ -24,12 +39,30 @@ export function imagesOf({ front, story }: Pick<Doc<'cards'>, 'front' | 'story'>
           return [b.image];
       }
     }),
+    ...(back?.items ?? []).flatMap((i) => (i.kind === 'video' ? [i.video.poster] : 'image' in i ? [i.image] : [])),
+    ...(outside?.stamp ? [outside.stamp] : []),
   ];
 }
 
 /** Every video on the card in reading order. */
-export function videosOf({ story }: Pick<Doc<'cards'>, 'story'>) {
-  return story.flatMap((b) => (b.kind === 'video' ? [b.video] : []));
+export function videosOf({ story, back }: Pick<Contents, 'story' | 'back'>) {
+  return [...story.flatMap((b) => (b.kind === 'video' ? [b.video] : [])), ...(back?.items ?? []).flatMap((i) => (i.kind === 'video' ? [i.video] : []))];
+}
+
+/** Every voice on the card in reading order. */
+export function voicesOf({ back }: Pick<Contents, 'back'>) {
+  return (back?.items ?? []).flatMap((i) => (i.kind === 'voice' ? [i.audio] : []));
+}
+
+/** Takes a card down with everything that belongs to it: its files, its back, reports about it and who could read it. */
+export async function deleteCard(ctx: MutationCtx, c: Doc<'cards'>) {
+  if (c.deliveryJob && !c.arrived) await ctx.scheduler.cancel(c.deliveryJob);
+  const all = await contentsOf(ctx, c);
+  for (const id of [...[...imagesOf(all), ...videosOf(all)].map((f) => f.storageId), ...voicesOf(all)]) await ctx.storage.delete(id).catch(() => {});
+  for (const b of await ctx.db.query('backs').withIndex('by_card', (q) => q.eq('cardId', c._id)).collect()) await ctx.db.delete('backs', b._id);
+  for (const r of await ctx.db.query('reports').withIndex('by_card', (q) => q.eq('cardId', c._id)).collect()) await ctx.db.delete('reports', r._id);
+  for (const a of await ctx.db.query('cardAccess').withIndex('by_card', (q) => q.eq('cardId', c._id)).collect()) await ctx.db.delete('cardAccess', a._id);
+  await ctx.db.delete('cards', c._id);
 }
 
 export async function byCode(ctx: QueryCtx, code: string) {
@@ -39,8 +72,11 @@ export async function byCode(ctx: QueryCtx, code: string) {
     .unique();
 }
 
-/** What anyone with the link may see: never content. */
-export function sealedView(c: Doc<'cards'>, me?: Id<'users'>) {
+/**
+ * What anyone with the link may see: never content. `insider` is someone it's
+ * from or for, who may also know what kind of day it waits for.
+ */
+export function sealedView(c: Doc<'cards'>, me?: Id<'users'>, insider = false) {
   const mine = !!me && c.senderId === me;
   return {
     mine,
@@ -53,6 +89,7 @@ export function sealedView(c: Doc<'cards'>, me?: Id<'users'>) {
     sentAt: c.sentAt,
     arrivesAt: c.arrivesAt,
     arrived: c.arrived,
+    ...((mine || insider) && c.outside?.openWhen ? { openWhen: c.outside.openWhen } : {}),
   };
 }
 

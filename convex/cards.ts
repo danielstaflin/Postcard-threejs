@@ -1,11 +1,13 @@
 import { ConvexError, v, type Infer } from 'convex/values';
 
+import { isBlank, LIMITS, mapFiles, outsideOf, problemWith, storyOf, textsOf } from '../src/hand/model';
 import { internal } from './_generated/api';
+import type { Doc, Id } from './_generated/dataModel';
 import { mutation, query, type QueryCtx } from './_generated/server';
 import { BLOCKED_MESSAGE, hasBlockedWord } from './wordFilter';
-import { accessCards, byCode, claimCard, isRecipient, MAX_VIDEO_BYTES, MAX_VIDEOS, mayRead, redeemPass, releaseCard, sealedView, videosOf } from './letter';
+import { accessCards, byCode, claimCard, contentsOf, isRecipient, MAX_VIDEO_BYTES, MAX_VIDEOS, mayRead, redeemPass, releaseCard, sealedView, videosOf, voicesOf, type Contents } from './letter';
 import { ensureMe, findMe } from './me';
-import { vBlock, vImage, vLook } from './schema';
+import { vBlock, vHand, vImage, vLook } from './schema';
 
 const CODE_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789'; // no 0/o, 1/l
 const CODE_LENGTH = 8;
@@ -17,6 +19,24 @@ function newCode(): string {
 
 async function imageUrl(ctx: QueryCtx, img: Infer<typeof vImage>) {
   return { uri: (await ctx.storage.getUrl(img.storageId)) ?? '', width: img.width, height: img.height };
+}
+
+const fileUrl = async (ctx: QueryCtx, id: Id<'_storage'>) => (await ctx.storage.getUrl(id)) ?? '';
+
+/** A handmade card in one piece, with addresses for its files. */
+async function handUrls(ctx: QueryCtx, { outside, back }: Contents) {
+  if (!outside || !back) return undefined;
+  return mapFiles({ ...outside, h: back.h, items: back.items, ink: back.ink }, {
+    image: (i) => imageUrl(ctx, i),
+    video: async (f) => ({ uri: await fileUrl(ctx, f.storageId), poster: await imageUrl(ctx, f.poster), seconds: f.seconds }),
+    audio: (id) => fileUrl(ctx, id),
+  });
+}
+
+async function outsideUrls(ctx: QueryCtx, c: Doc<'cards'>) {
+  if (!c.outside) return undefined;
+  const { stamp, ...rest } = c.outside;
+  return { ...rest, ...(stamp ? { stamp: await imageUrl(ctx, stamp) } : {}) };
 }
 
 async function blockUrls(ctx: QueryCtx, b: Infer<typeof vBlock>, videos: boolean) {
@@ -43,6 +63,8 @@ export const send = mutation({
     look: vLook,
     front: vImage,
     story: v.array(vBlock),
+    /** A handmade card: then the story is empty. */
+    hand: v.optional(vHand),
     arrivesAt: v.number(),
   },
   handler: async (ctx, a) => {
@@ -51,10 +73,21 @@ export const send = mutation({
     const recipientLabel = a.recipientLabel.trim().slice(0, 40);
     if (!senderName || !recipientLabel) throw new ConvexError('Add your name and who it’s for');
     if (me.banned) throw new ConvexError('This phone can no longer send letters on Postling.');
-    const texts = [senderName, recipientLabel, ...a.story.flatMap((b) => (b.kind === 'text' ? [b.text] : []))];
+    const texts = [senderName, recipientLabel, ...a.story.flatMap((b) => (b.kind === 'text' ? [b.text] : [])), ...(a.hand ? textsOf(a.hand) : [])];
     if (texts.some(hasBlockedWord)) throw new ConvexError(BLOCKED_MESSAGE);
     if (a.story.length > 60) throw new ConvexError('That story is too long');
-    const videos = videosOf(a);
+    const back = a.hand ? { h: a.hand.h, items: a.hand.items, ink: a.hand.ink } : null;
+    if (a.hand) {
+      const wrong = problemWith(a.hand);
+      if (wrong) throw new ConvexError(wrong);
+      if (isBlank(a.hand)) throw new ConvexError('Put something on the card first');
+    }
+    for (const id of voicesOf({ back })) {
+      const file = await ctx.db.system.get('_storage', id);
+      if (!file?.contentType?.startsWith('audio/')) throw new ConvexError('Your voice didn’t arrive');
+      if (file.size > LIMITS.voiceBytes) throw new ConvexError('That recording is too long');
+    }
+    const videos = videosOf({ story: a.story, back });
     if (videos.length > MAX_VIDEOS) throw new ConvexError(`A card holds up to ${MAX_VIDEOS} videos`);
     for (const { storageId } of videos) {
       const file = await ctx.db.system.get('_storage', storageId);
@@ -75,11 +108,13 @@ export const send = mutation({
       recipientLabel,
       look: a.look,
       front: a.front,
-      story: a.story,
+      story: a.hand ? [] : a.story,
+      ...(a.hand ? { outside: outsideOf(a.hand) } : {}),
       sentAt: now,
       arrivesAt,
       arrived: false,
     });
+    if (back) await ctx.db.insert('backs', { cardId: id, ...back });
     const job = await ctx.scheduler.runAt(arrivesAt, internal.delivery.arrive, { cardId: id });
     await ctx.db.patch('cards', id, { deliveryJob: job });
     return { code, arrivesAt };
@@ -92,7 +127,7 @@ export const sealed = query({
   handler: async (ctx, { code, key }) => {
     const c = await byCode(ctx, code);
     const me = key ? await findMe(ctx, key) : null;
-    return c ? sealedView(c, me?._id) : null;
+    return c ? sealedView(c, me?._id, !!me && (await isRecipient(ctx, c, me._id))) : null;
   },
 });
 
@@ -124,17 +159,21 @@ export const release = mutation({
 });
 
 export const open = query({
-  // Apps from before videos don't send `videos`; they get the still as a photo.
-  args: { key: v.string(), code: v.string(), videos: v.optional(v.boolean()) },
-  handler: async (ctx, { key, code, videos }) => {
+  // Apps from before videos don't send `videos`; they get the still as a photo. Apps from
+  // before handmade cards don't send `hand`; they get one as a plain story.
+  args: { key: v.string(), code: v.string(), videos: v.optional(v.boolean()), hand: v.optional(v.boolean()) },
+  handler: async (ctx, { key, code, videos, hand }) => {
     const c = await byCode(ctx, code);
     const me = await findMe(ctx, key);
     if (!c || !(await mayRead(ctx, c, me?._id))) return null;
+    const all = await contentsOf(ctx, c);
+    const story = all.back && !hand ? storyOf({ ...all.back, ...all.outside! }) : c.story;
     return {
-      ...sealedView(c, me!._id),
+      ...sealedView(c, me!._id, true),
       id: c._id,
+      hand: hand ? await handUrls(ctx, all) : undefined,
       front: await imageUrl(ctx, c.front),
-      story: await Promise.all(c.story.map((b) => blockUrls(ctx, b, !!videos))),
+      story: await Promise.all(story.map((b) => blockUrls(ctx, b, !!videos))),
       openedAt: c.openedAt ?? null,
       heartedAt: c.heartedAt ?? null,
     };
@@ -181,13 +220,17 @@ export const box = query({
     );
     const received = [...claimed, ...shared];
     const entries = await Promise.all(
-      [...sent.map((c) => ['sent', c] as const), ...received.filter((c) => !blocked.has(c.senderId)).map((c) => ['received', c] as const)].map(async ([direction, c]) => ({
-        ...sealedView(c, me._id),
-        id: c._id,
-        direction,
-        opened: !!c.openedAt,
-        front: (await mayRead(ctx, c, me._id)) ? await imageUrl(ctx, c.front) : undefined,
-      })),
+      [...sent.map((c) => ['sent', c] as const), ...received.filter((c) => !blocked.has(c.senderId)).map((c) => ['received', c] as const)].map(async ([direction, c]) => {
+        const readable = await mayRead(ctx, c, me._id);
+        return {
+          ...sealedView(c, me._id, true),
+          id: c._id,
+          direction,
+          opened: !!c.openedAt,
+          front: readable ? await imageUrl(ctx, c.front) : undefined,
+          outside: readable ? await outsideUrls(ctx, c) : undefined,
+        };
+      }),
     );
     return entries.sort((a, b) => b.sentAt - a.sentAt);
   },

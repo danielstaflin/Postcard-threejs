@@ -8,17 +8,19 @@ import { INK_LIFT_JS } from '@/lib/inkLift';
 type Props = {
   /** The photo of the paper, as a data URI. */
   src: string;
+  /** A drawing: keep its colours. */
+  colour?: boolean;
   onDone: (ink: ImageRef) => void;
   onError: (message: string) => void;
 };
 
 /** Lifts the ink off a photo in a hidden web view (phones have no canvas of their own). */
-export function InkLifter({ src, onDone, onError }: Props) {
+export function InkLifter({ src, colour = false, onDone, onError }: Props) {
   const run = useMemo(
     () =>
       `(function(){const post=m=>window.ReactNativeWebView.postMessage(JSON.stringify(m));` +
-      `liftInk(${JSON.stringify(src)}).then(r=>post({ok:true,r}),e=>post({ok:false,e:String(e&&e.message||e)}))})();true;`,
-    [src],
+      `liftInk(${JSON.stringify(src)}, { colour: ${colour} }).then(r=>post({ok:true,r}),e=>post({ok:false,e:String(e&&e.message||e)}))})();true;`,
+    [src, colour],
   );
 
   const onMessage = (e: WebViewMessageEvent) => {

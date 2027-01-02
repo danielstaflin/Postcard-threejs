@@ -1,8 +1,9 @@
 import { ConvexError, v } from 'convex/values';
 
 import { mutation } from './_generated/server';
-import { byCode, imagesOf, isBlocked, isRecipient, reportCard, videosOf } from './letter';
+import { byCode, deleteCard, isBlocked, isRecipient, reportCard } from './letter';
 import { findMe } from './me';
+import { endRounds } from './signing';
 
 /** The recipient flags a letter as abusive or unwanted. */
 export const report = mutation({
@@ -28,7 +29,7 @@ export const blockSender = mutation({
 
 /**
  * Delete everything this phone has put into Postling: the letters it sent
- * (with their photos and videos), its name and push token, and its blocks. Letters it
+ * (with their photos, videos and voices), its name and push token, and its blocks. Letters it
  * received stay locked to it, so they can never pass to anyone else.
  */
 export const deleteMe = mutation({
@@ -40,13 +41,8 @@ export const deleteMe = mutation({
       .query('cards')
       .withIndex('by_sender', (q) => q.eq('senderId', me._id))
       .collect();
-    for (const c of sent) {
-      if (c.deliveryJob && !c.arrived) await ctx.scheduler.cancel(c.deliveryJob);
-      for (const f of [...imagesOf(c), ...videosOf(c)]) await ctx.storage.delete(f.storageId).catch(() => {});
-      for (const r of await ctx.db.query('reports').withIndex('by_card', (q) => q.eq('cardId', c._id)).collect()) await ctx.db.delete('reports', r._id);
-      for (const a of await ctx.db.query('cardAccess').withIndex('by_card', (q) => q.eq('cardId', c._id)).collect()) await ctx.db.delete('cardAccess', a._id);
-      await ctx.db.delete('cards', c._id);
-    }
+    for (const c of sent) await deleteCard(ctx, c);
+    await endRounds(ctx, me._id);
     for (const b of await ctx.db.query('blocks').withIndex('by_user', (q) => q.eq('userId', me._id)).collect()) await ctx.db.delete('blocks', b._id);
     for (const w of await ctx.db.query('webPush').withIndex('by_user', (q) => q.eq('userId', me._id)).collect()) await ctx.db.delete('webPush', w._id);
     await ctx.db.delete('users', me._id);

@@ -18,6 +18,8 @@ import type * as me from "../me.js";
 import type * as moderation from "../moderation.js";
 import type * as pages from "../pages.js";
 import type * as safety from "../safety.js";
+import type * as signPage from "../signPage.js";
+import type * as signing from "../signing.js";
 import type * as wordFilter from "../wordFilter.js";
 import type * as users from "../users.js";
 import type * as web from "../web.js";
@@ -40,6 +42,8 @@ declare const fullApi: ApiFromModules<{
   moderation: typeof moderation;
   pages: typeof pages;
   safety: typeof safety;
+  signPage: typeof signPage;
+  signing: typeof signing;
   wordFilter: typeof wordFilter;
   users: typeof users;
   web: typeof web;

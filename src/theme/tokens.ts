@@ -16,16 +16,21 @@ export const colors = {
   ochre: '#E0A526',
   ochreDark: '#B9861A',
   sage: '#CFE0BE',
+  olive: '#66783C', // cards in the air
+  onOlive: '#FFFFFF',
+  wood: '#B98555', // the shelf's board
+  desk: '#E7D3B4', // where a card is made
+  table: '#C69A6B', // where its envelope lies
 } as const;
 
 export const fonts = {
   /** Headings and the story text. */
   serif: 'YoungSerif_400Regular',
   /** UI text. */
-  ui: 'Figtree_400Regular',
-  uiMedium: 'Figtree_500Medium',
-  uiSemiBold: 'Figtree_600SemiBold',
-  uiBold: 'Figtree_700Bold',
+  ui: 'InstrumentSans_400Regular',
+  uiMedium: 'InstrumentSans_500Medium',
+  uiSemiBold: 'InstrumentSans_600SemiBold',
+  uiBold: 'InstrumentSans_700Bold',
   /** The "postling" wordmark only. */
   wordmark: 'BagelFatOne_400Regular',
 } as const;

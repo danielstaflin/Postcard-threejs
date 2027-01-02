@@ -5,18 +5,30 @@ import { AccessibilityInfo, Alert, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TopBar } from '@/components/TopBar';
-import { resolveArrival, service } from '@/data';
+import { resolveArrival, service, type Hand } from '@/data';
+import type { Line } from '@/hand/model';
 import { sceneImages } from '@/lib/photos';
 import { DoveScene } from '@/scene/DoveScene';
 import { toSceneCard, type SceneCard, type SceneEvent } from '@/scene/protocol';
-import { useDraft } from '@/state/draft';
+import { arrivalOf, topOf, useDraft, type Draft } from '@/state/draft';
 import { colors, fonts, radius } from '@/theme/tokens';
+
+/** A card without a line of pen or a signature gets the sender's name in the corner. */
+function finished({ hand, senderName, look }: Draft): Hand {
+  const name = senderName.trim();
+  if (hand.ink.length || hand.items.some((i) => i.kind === 'sign' && !i.by && !i.lock) || !name) return hand;
+  return { ...hand, items: [...hand.items, { kind: 'words', text: name, size: 6.4, type: look.storyType, crossed: [], x: 62, y: hand.h - 14, w: 32, w0: 32, r: -2, z: topOf(hand) + 1 }] };
+}
 
 /** Seal it and hand it to the dove. When the dove lifts off, the card is sent. */
 export default function Send() {
   const { draft, reset } = useDraft();
   const [card, setCard] = useState<SceneCard | null>(null);
   const sending = useRef(false);
+  // What's scribbled on the envelope once it's sealed.
+  const ps = useRef<Line[] | null>(null);
+  const [hand] = useState(() => finished(draft));
+  const [arrival] = useState(() => arrivalOf(draft.when));
   // How much of the videos is up, once they're on their way.
   const [videoUp, setVideoUp] = useState<number | null>(null);
 
@@ -25,8 +37,8 @@ export default function Send() {
       router.replace('/write');
       return;
     }
-    const arrivesAt = resolveArrival(draft.arrival);
-    sceneImages(draft.front, draft.story).then((imgs) =>
+    const arrivesAt = resolveArrival(arrival);
+    sceneImages({ front: draft.front, hand }).then((imgs) =>
       setCard(
         toSceneCard(
           {
@@ -40,7 +52,7 @@ export default function Send() {
             sentAt: new Date().toISOString(),
             arrivesAt,
             front: draft.front!,
-            story: draft.story,
+            hand,
           },
           imgs,
         ),
@@ -51,6 +63,7 @@ export default function Send() {
   }, []);
 
   const onEvent = async (e: SceneEvent) => {
+    if (e.ev === 'ps') ps.current = e.lines;
     if (e.ev !== 'sent' || sending.current || !draft.front) return;
     sending.current = true;
     AccessibilityInfo.announceForAccessibility('The dove has your letter. Sending it now.');
@@ -61,8 +74,8 @@ export default function Send() {
           recipientLabel: draft.recipientLabel,
           look: draft.look,
           front: draft.front,
-          story: draft.story,
-          arrival: draft.arrival,
+          hand: ps.current ? { ...hand, ps: ps.current } : hand,
+          arrival,
         },
         setVideoUp,
       );

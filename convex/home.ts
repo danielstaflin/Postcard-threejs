@@ -17,7 +17,7 @@ export function appStoreUrl(): string | null {
 }
 
 const FILM_STORY =
-  'A film of 33 seconds with captions and no sound. You could just text it. Or make Grandma a card: the last two weeks, roughly, with photos of snow, a pug and a pot of meatballs. Press the wax. Wait for the dove. It takes all night. Totally unnecessary. She’ll love it. For when you’re just thinking of someone.';
+  'A short film with captions and no sound. You could just text it. Or make Grandma a card: write all over it. Someone called Ella tapes a photo of a jam jar to the back, types a few words, and circles the jar and draws a heart with a finger. Press the wax. Wait for the dove. It takes all night. Totally unnecessary. She’ll love it. For when you’re just thinking of someone.';
 
 export const home = httpAction(async (ctx, req) => {
   const dir = `/w/${assetVersion}`;
@@ -29,7 +29,7 @@ export const home = httpAction(async (ctx, req) => {
     SITE: `https://${new URL(req.url).host}`,
     ASSETS: dir,
     FILM: film
-      ? `<video controls playsinline preload="none" poster="${dir}/film.jpg" src="${film.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" aria-label="The Postling film" aria-describedby="story"></video><button id="play" type="button" hidden><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 1.6v14.8L16 9z"/></svg>Play the film</button><p id="story" hidden>${FILM_STORY}</p>`
+      ? `<video muted loop playsinline preload="auto" poster="${dir}/film.jpg" src="${film.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" aria-label="The Postling film" aria-describedby="story"></video><button id="play" type="button" hidden>Play</button><p id="story" hidden>${FILM_STORY}</p>`
       : `<img src="${dir}/film.jpg" alt="You could just text it.">`,
     STORE: store ? `<a class="store" href="${store.replace(/&/g, '&amp;')}">Get it on the App Store</a>` : '<p class="store">Coming soon to the App Store</p>',
   };

@@ -1,4 +1,4 @@
-// Packs the letter page (web/letter), the front page (web/home) and the dove scene (public/scene) into
+// Packs the letter page (web/letter), the page others sign on (web/sign), the front page (web/home) and the dove scene (public/scene) into
 // convex/letterAssets.generated.js, which convex/letterPage.ts and convex/home.ts serve. Run
 // `npm run letter:build` after editing any of them, then deploy Convex.
 import { Buffer } from 'node:buffer';
@@ -21,19 +21,17 @@ const types = {
 const files = {};
 const add = (name, buf) => (files[name] = Buffer.from(buf));
 
-const js = await build({
-  entryPoints: [join(root, 'web/letter/main.ts')],
-  bundle: true,
-  minify: true,
-  write: false,
-  target: 'es2020',
-  alias: { '@': join(root, 'src') },
-});
-add('letter.js', js.outputFiles[0].contents);
-const css = await build({ entryPoints: [join(root, 'web/letter/letter.css')], minify: true, write: false, external: ['fonts/*'], bundle: true, target: ['safari14', 'chrome87'] });
-add('letter.css', css.outputFiles[0].contents);
+/** One page's script and styles. */
+async function page(name, script, styles) {
+  const js = await build({ entryPoints: [join(root, script)], bundle: true, minify: true, write: false, target: 'es2020', alias: { '@': join(root, 'src') } });
+  add(`${name}.js`, js.outputFiles[0].contents);
+  const css = await build({ entryPoints: [join(root, styles)], minify: true, write: false, external: ['fonts/*'], bundle: true, target: ['safari14', 'chrome87'] });
+  add(`${name}.css`, css.outputFiles[0].contents);
+}
+await page('letter', 'web/letter/main.ts', 'web/letter/letter.css');
+await page('sign', 'web/sign/main.ts', 'web/sign/sign.css');
 
-const fonts = ['YoungSerif_400Regular', 'Figtree_400Regular', 'Figtree_500Medium', 'Figtree_600SemiBold', 'Figtree_700Bold', 'Caveat_600SemiBold', 'CourierPrime_400Regular', 'Archivo_800ExtraBold', 'Wordmark'];
+const fonts = ['YoungSerif_400Regular', 'Figtree_600SemiBold', 'Caveat_600SemiBold', 'CourierPrime_400Regular', 'Archivo_800ExtraBold', 'InstrumentSans_400Regular', 'InstrumentSans_600SemiBold', 'Wordmark'];
 for (const f of fonts) add(`fonts/${f}.woff2`, read(`web/letter/fonts/${f}.woff2`));
 add('preview.jpg', read('web/letter/preview.jpg'));
 add('icon.png', read('web/letter/icon.png'));
@@ -42,25 +40,15 @@ add('icon.png', read('web/letter/icon.png'));
 const homeCss = await build({ entryPoints: [join(root, 'web/home/home.css')], minify: true, write: false, external: ['fonts/*'], bundle: true, target: ['safari14', 'chrome87'] });
 add('home.css', homeCss.outputFiles[0].contents);
 add('home.html', read('web/home/index.html'));
-add('film.jpg', read('web/home/film.jpg'));
+const homeJs = await build({ entryPoints: [join(root, 'web/home/home.js')], minify: true, write: false, target: ['safari14', 'chrome87'] });
+add('home.js', homeJs.outputFiles[0].contents);
+for (const f of ['film', 's1', 's2', 's3', 'back']) add(`${f}.jpg`, read(`web/home/${f}.jpg`));
 
-// The scene, with our own copy of its fonts instead of Google's.
-const faces = [
-  ['Young Serif', 400, 'YoungSerif_400Regular'],
-  ['Figtree', 400, 'Figtree_400Regular'],
-  ['Figtree', 500, 'Figtree_500Medium'],
-  ['Figtree', 600, 'Figtree_600SemiBold'],
-  ['Figtree', 700, 'Figtree_700Bold'],
-]
-  .map(([family, weight, file]) => `@font-face{font-family:'${family}';font-weight:${weight};src:url(../fonts/${file}.woff2) format('woff2')}`)
-  .join('');
-const scene = read('public/scene/index.html')
-  .toString('utf8')
-  .replace(/<link rel="preconnect"[^>]*>\n?/g, '')
-  .replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>/, `<style>${faces}</style>`);
-if (scene.includes('googleapis')) throw new Error('build-letter-page: Google Fonts link left in the scene');
+// The scene. Its fonts are the letter page's own. Run `npm run scene:build` first: that makes hand.js.
+const scene = read('public/scene/index.html').toString('utf8').split('url(fonts/').join('url(../fonts/');
 add('scene/index.html', scene);
 add('scene/three.min.js', read('public/scene/three.min.js'));
+add('scene/hand.js', read('public/scene/hand.js'));
 add('scene/env.png', read('public/scene/env.png'));
 // The two pictures the scene draws its stamps with. The other samples are never seen here.
 for (const f of ['jam', 'boots']) add(`scene/img/${f}.jpg`, read(`public/scene/img/${f}.jpg`));

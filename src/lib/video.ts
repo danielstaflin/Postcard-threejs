@@ -2,7 +2,7 @@ import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import type { StoryBlock, VideoRef } from '@/data/types';
+import type { VideoRef } from '@/data/types';
 import { makePoster } from './poster';
 
 /** Long enough for a moment, short enough to send over a phone connection. */
@@ -13,8 +13,6 @@ const MAX_BYTES = 40 * 1024 * 1024;
 
 /** Something about the chosen video the person can fix, in words to show them. */
 export class VideoProblem extends Error {}
-
-export const videoCount = (story: StoryBlock[]) => story.filter((b) => b.kind === 'video').length;
 
 /**
  * Lets the person pick one video. iPhones show their own trimmer for longer

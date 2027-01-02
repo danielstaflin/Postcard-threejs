@@ -5,6 +5,7 @@ export const fonts = [
  "Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)",
  "Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime).",
  "Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)",
+ "Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)",
  "Copyright 2023 The Young Serif Project Authors (https://github.com/noirblancrouge/YoungSerif)"
 ];
 export const packages = [
@@ -20,6 +21,11 @@ export const packages = [
  },
  {
   "name": "expo-asset",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+ },
+ {
+  "name": "expo-audio",
   "license": "MIT",
   "copyright": "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
  },
